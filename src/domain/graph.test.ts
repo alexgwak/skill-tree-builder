@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTree } from '../test/treeBuilders';
 import {
+  diffStatuses,
   findPath,
   getAncestors,
   getDependentIds,
@@ -207,5 +208,40 @@ describe('getRelockCascade', () => {
   it('returns nothing for a skill that is not unlocked', () => {
     expect(getRelockCascade(chain, 'd')).toEqual([]);
     expect(getRelockCascade(chain, 'missing')).toEqual([]);
+  });
+});
+
+describe('diffStatuses', () => {
+  // a → b, and c on its own; nothing unlocked.
+  const before = buildTree({
+    skills: ['a', 'b', 'c'],
+    edges: [['a', 'b']],
+  });
+
+  it('returns nothing when no status changed', () => {
+    expect(diffStatuses(before, before)).toEqual([]);
+  });
+
+  it('reports changed statuses, including knock-on changes', () => {
+    const after = buildTree({
+      skills: ['a', 'b', 'c'],
+      edges: [['a', 'b']],
+      unlocked: ['a'],
+    });
+    expect(diffStatuses(before, after)).toEqual([
+      { id: 'a', from: 'available', to: 'unlocked' },
+      { id: 'b', from: 'locked', to: 'available' },
+    ]);
+  });
+
+  it('reports added and removed skills', () => {
+    const after = buildTree({
+      skills: ['a', 'b', 'd'],
+      edges: [['a', 'b']],
+    });
+    expect(diffStatuses(before, after)).toEqual([
+      { id: 'c', from: 'available', to: null },
+      { id: 'd', from: null, to: 'available' },
+    ]);
   });
 });
