@@ -190,3 +190,33 @@ export function getRelockCascade(tree: TreeState, id: SkillId): SkillId[] {
   );
   return [id, ...unlockedDescendants];
 }
+
+/** A skill whose status differs between two trees. `null` means it doesn't exist there. */
+export interface StatusChange {
+  id: SkillId;
+  from: SkillStatus | null;
+  to: SkillStatus | null;
+}
+
+/**
+ * Lists every skill whose status differs between `before` and `after`, including skills
+ * that were added (`from: null`) or removed (`to: null`).
+ *
+ * This is the single source for feedback: animations, announcements and sounds react to
+ * these changes. Running an action on a copy of the tree and diffing the result also gives
+ * an exact preview of what the action would change.
+ */
+export function diffStatuses(before: TreeState, after: TreeState): StatusChange[] {
+  const fromStatuses = getStatuses(before);
+  const toStatuses = getStatuses(after);
+  const ids = new Set([...Object.keys(fromStatuses), ...Object.keys(toStatuses)]);
+  const changes: StatusChange[] = [];
+  for (const id of ids) {
+    const from = fromStatuses[id] ?? null;
+    const to = toStatuses[id] ?? null;
+    if (from !== to) {
+      changes.push({ id, from, to });
+    }
+  }
+  return changes;
+}
