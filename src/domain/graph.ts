@@ -104,3 +104,38 @@ export function findPath(tree: TreeState, from: SkillId, to: SkillId): SkillId[]
   }
   return null;
 }
+
+export type ConnectionCheck =
+  | { ok: true }
+  | { ok: false; reason: 'missing-skill' | 'self' | 'duplicate' }
+  | { ok: false; reason: 'cycle'; path: SkillId[] };
+
+/**
+ * Checks whether the edge `source → target` may be added.
+ *
+ * A new edge closes a cycle exactly when `source` can already be reached from `target`:
+ * the existing path `target → … → source` plus the new edge leads back to `target`.
+ * For a cycle, `path` is that existing path, so the UI can show and name the loop
+ * ("Can't connect: D already depends on A").
+ */
+export function validateConnection(
+  tree: TreeState,
+  source: SkillId,
+  target: SkillId,
+): ConnectionCheck {
+  // Object.hasOwn, not `in`: ids come from user data and must not match prototype keys.
+  if (!Object.hasOwn(tree.skills, source) || !Object.hasOwn(tree.skills, target)) {
+    return { ok: false, reason: 'missing-skill' };
+  }
+  if (source === target) {
+    return { ok: false, reason: 'self' };
+  }
+  if (tree.prerequisites.some((edge) => edge.source === source && edge.target === target)) {
+    return { ok: false, reason: 'duplicate' };
+  }
+  const path = findPath(tree, target, source);
+  if (path) {
+    return { ok: false, reason: 'cycle', path };
+  }
+  return { ok: true };
+}

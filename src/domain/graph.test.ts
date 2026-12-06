@@ -7,6 +7,7 @@ import {
   getDescendants,
   getPrerequisiteIds,
   prerequisiteId,
+  validateConnection,
 } from './graph';
 
 //   b
@@ -79,5 +80,53 @@ describe('findPath', () => {
 
   it('returns a single-skill path from a skill to itself', () => {
     expect(findPath(diamondTree, 'b', 'b')).toEqual(['b']);
+  });
+});
+
+describe('validateConnection', () => {
+  it('accepts a new edge that keeps the tree acyclic', () => {
+    expect(validateConnection(diamondTree, 'e', 'd')).toEqual({ ok: true });
+    expect(validateConnection(diamondTree, 'a', 'd')).toEqual({ ok: true });
+  });
+
+  it('rejects an edge that would close a loop, returning the existing path', () => {
+    expect(validateConnection(diamondTree, 'd', 'a')).toEqual({
+      ok: false,
+      reason: 'cycle',
+      path: ['a', 'b', 'd'],
+    });
+  });
+
+  it('rejects reversing an existing edge', () => {
+    expect(validateConnection(diamondTree, 'b', 'a')).toEqual({
+      ok: false,
+      reason: 'cycle',
+      path: ['a', 'b'],
+    });
+  });
+
+  it('rejects a skill as its own prerequisite', () => {
+    expect(validateConnection(diamondTree, 'b', 'b')).toEqual({
+      ok: false,
+      reason: 'self',
+    });
+  });
+
+  it('rejects a duplicate edge', () => {
+    expect(validateConnection(diamondTree, 'a', 'b')).toEqual({
+      ok: false,
+      reason: 'duplicate',
+    });
+  });
+
+  it('rejects unknown skills, including prototype keys', () => {
+    expect(validateConnection(diamondTree, 'a', 'missing')).toEqual({
+      ok: false,
+      reason: 'missing-skill',
+    });
+    expect(validateConnection(diamondTree, 'toString', 'a')).toEqual({
+      ok: false,
+      reason: 'missing-skill',
+    });
   });
 });
