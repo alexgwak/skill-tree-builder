@@ -5,7 +5,11 @@ import {
   getAncestors,
   getDependentIds,
   getDescendants,
+  getMissingPrerequisites,
   getPrerequisiteIds,
+  getRelockCascade,
+  getStatus,
+  getStatuses,
   prerequisiteId,
   validateConnection,
 } from './graph';
@@ -128,5 +132,80 @@ describe('validateConnection', () => {
       ok: false,
       reason: 'missing-skill',
     });
+  });
+});
+
+describe('status', () => {
+  // The diamond with a and b unlocked: c is available, d still needs c.
+  const progressTree = buildTree({
+    skills: ['a', 'b', 'c', 'd', 'e'],
+    edges: [
+      ['a', 'b'],
+      ['a', 'c'],
+      ['b', 'd'],
+      ['c', 'd'],
+    ],
+    unlocked: ['a', 'b'],
+  });
+
+  it('marks unlocked skills as unlocked', () => {
+    expect(getStatus(progressTree, 'a')).toBe('unlocked');
+  });
+
+  it('marks a skill available when all its prerequisites are unlocked', () => {
+    expect(getStatus(progressTree, 'c')).toBe('available');
+  });
+
+  it('marks a skill with no prerequisites as available', () => {
+    expect(getStatus(progressTree, 'e')).toBe('available');
+  });
+
+  it('marks a skill locked when any prerequisite is not unlocked', () => {
+    expect(getStatus(progressTree, 'd')).toBe('locked');
+    expect(getMissingPrerequisites(progressTree, 'd')).toEqual(['c']);
+  });
+
+  it('throws for an unknown skill', () => {
+    expect(() => getStatus(progressTree, 'missing')).toThrow('Unknown skill: missing');
+  });
+
+  it('computes every status at once, matching getStatus', () => {
+    const statuses = getStatuses(progressTree);
+    expect(statuses).toEqual({
+      a: 'unlocked',
+      b: 'unlocked',
+      c: 'available',
+      d: 'locked',
+      e: 'available',
+    });
+    for (const id of Object.keys(progressTree.skills)) {
+      expect(statuses[id]).toBe(getStatus(progressTree, id));
+    }
+  });
+});
+
+describe('getRelockCascade', () => {
+  // a → b → c → d, all unlocked except d.
+  const chain = buildTree({
+    skills: ['a', 'b', 'c', 'd'],
+    edges: [
+      ['a', 'b'],
+      ['b', 'c'],
+      ['c', 'd'],
+    ],
+    unlocked: ['a', 'b', 'c'],
+  });
+
+  it('returns the skill and its unlocked dependents, nearest first', () => {
+    expect(getRelockCascade(chain, 'a')).toEqual(['a', 'b', 'c']);
+  });
+
+  it('returns only the skill when nothing unlocked depends on it', () => {
+    expect(getRelockCascade(chain, 'c')).toEqual(['c']);
+  });
+
+  it('returns nothing for a skill that is not unlocked', () => {
+    expect(getRelockCascade(chain, 'd')).toEqual([]);
+    expect(getRelockCascade(chain, 'missing')).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import type { Prerequisite, SkillId, TreeState } from './types';
+import type { Prerequisite, SkillId, SkillStatus, TreeState } from './types';
 
 /**
  * Id of the edge from `source` to `target`. Duplicate edges are not allowed,
@@ -138,4 +138,55 @@ export function validateConnection(
     return { ok: false, reason: 'cycle', path };
   }
   return { ok: true };
+}
+
+/** Direct prerequisites of a skill that are not unlocked yet. */
+export function getMissingPrerequisites(tree: TreeState, id: SkillId): SkillId[] {
+  return getPrerequisiteIds(tree, id).filter((sourceId) => !tree.skills[sourceId]?.unlocked);
+}
+
+/**
+ * Derives a skill's status. Only direct prerequisites need checking: the core rule
+ * (an unlocked skill always has all its prerequisites unlocked) guarantees that if every
+ * direct prerequisite is unlocked, so is everything further up the tree.
+ */
+export function getStatus(tree: TreeState, id: SkillId): SkillStatus {
+  const skill = tree.skills[id];
+  if (!skill) {
+    throw new Error(`Unknown skill: ${id}`);
+  }
+  if (skill.unlocked) {
+    return 'unlocked';
+  }
+  return getMissingPrerequisites(tree, id).length === 0 ? 'available' : 'locked';
+}
+
+/** Status of every skill, computed in one pass over the edges. */
+export function getStatuses(tree: TreeState): Record<SkillId, SkillStatus> {
+  const incoming = buildAdjacency(tree.prerequisites, 'incoming');
+  const statuses: Record<SkillId, SkillStatus> = {};
+  for (const skill of Object.values(tree.skills)) {
+    const prerequisitesMet = (incoming.get(skill.id) ?? []).every(
+      (sourceId) => tree.skills[sourceId]?.unlocked,
+    );
+    statuses[skill.id] = skill.unlocked ? 'unlocked' : prerequisitesMet ? 'available' : 'locked';
+  }
+  return statuses;
+}
+
+/**
+ * Skills that re-locking `id` would re-lock: the skill itself, then every unlocked skill
+ * that depends on it, nearest first. Empty if the skill is not unlocked.
+ *
+ * Locked descendants can be skipped safely: by the core rule, nothing below a locked
+ * skill can be unlocked.
+ */
+export function getRelockCascade(tree: TreeState, id: SkillId): SkillId[] {
+  if (!tree.skills[id]?.unlocked) {
+    return [];
+  }
+  const unlockedDescendants = getDescendants(tree, id).filter(
+    (descendantId) => tree.skills[descendantId]?.unlocked,
+  );
+  return [id, ...unlockedDescendants];
 }
