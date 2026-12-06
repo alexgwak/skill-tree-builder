@@ -2,6 +2,8 @@ import type { SkillChanges, TreeAction } from './actions';
 import {
   getDescendants,
   getMissingPrerequisites,
+  getRelockCascade,
+  getStatus,
   prerequisiteId,
   validateConnection,
 } from './graph';
@@ -26,6 +28,10 @@ export function treeReducer(state: TreeState, action: TreeAction): TreeState {
       return moveSkill(state, action.id, action.position);
     case 'skill/deleted':
       return deleteSkill(state, action.id);
+    case 'skill/unlocked':
+      return unlockSkill(state, action.id);
+    case 'skill/relocked':
+      return relock(state, getRelockCascade(state, action.id));
     case 'prerequisite/added':
       return addPrerequisite(state, action.source, action.target);
     case 'prerequisite/removed':
@@ -63,9 +69,14 @@ export function enforceInvariants(state: TreeState): TreeState {
   return relock(state, toRelock);
 }
 
+/** Re-locks the given skills. Returns `state` itself if none of them is unlocked. */
 function relock(state: TreeState, ids: Iterable<SkillId>): TreeState {
+  const toRelock = [...ids].filter((id) => state.skills[id]?.unlocked);
+  if (toRelock.length === 0) {
+    return state;
+  }
   const skills = { ...state.skills };
-  for (const id of ids) {
+  for (const id of toRelock) {
     const skill = skills[id];
     if (skill?.unlocked) {
       skills[id] = { ...skill, unlocked: false };
@@ -125,6 +136,15 @@ function deleteSkill(state: TreeState, id: SkillId): TreeState {
     skills,
     prerequisites: state.prerequisites.filter((edge) => edge.source !== id && edge.target !== id),
   };
+}
+
+/** Unlocks a skill, but only if it is available: every prerequisite is unlocked. */
+function unlockSkill(state: TreeState, id: SkillId): TreeState {
+  const skill = state.skills[id];
+  if (!skill || getStatus(state, id) !== 'available') {
+    return state;
+  }
+  return withSkill(state, { ...skill, unlocked: true });
 }
 
 /**

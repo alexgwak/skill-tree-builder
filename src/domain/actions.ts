@@ -24,6 +24,8 @@ export type TreeAction =
   | { type: 'skill/updated'; id: SkillId; changes: SkillChanges }
   | { type: 'skill/moved'; id: SkillId; position: Position }
   | { type: 'skill/deleted'; id: SkillId }
+  | { type: 'skill/unlocked'; id: SkillId }
+  | { type: 'skill/relocked'; id: SkillId }
   | { type: 'prerequisite/added'; source: SkillId; target: SkillId }
   | { type: 'prerequisite/removed'; source: SkillId; target: SkillId }
   | { type: 'prerequisites/set'; id: SkillId; prerequisiteIds: SkillId[] }
@@ -53,6 +55,9 @@ export const treeActions = {
     position,
   }),
   deleteSkill: (id: SkillId): ActionOf<'skill/deleted'> => ({ type: 'skill/deleted', id }),
+  unlockSkill: (id: SkillId): ActionOf<'skill/unlocked'> => ({ type: 'skill/unlocked', id }),
+  /** Re-locks the skill and every unlocked skill that depends on it. */
+  relockSkill: (id: SkillId): ActionOf<'skill/relocked'> => ({ type: 'skill/relocked', id }),
   addPrerequisite: (source: SkillId, target: SkillId): ActionOf<'prerequisite/added'> => ({
     type: 'prerequisite/added',
     source,

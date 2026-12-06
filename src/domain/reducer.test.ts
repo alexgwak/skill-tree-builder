@@ -230,3 +230,47 @@ describe('enforceInvariants', () => {
     expect(unlockedIds(enforceInvariants(broken))).toEqual(['d']);
   });
 });
+
+describe('skill/unlocked', () => {
+  it('unlocks an available skill', () => {
+    const next = treeReducer(tree, treeActions.unlockSkill('b'));
+    expect(unlockedIds(next)).toEqual(['a', 'b']);
+  });
+
+  it('does nothing for a locked skill', () => {
+    expect(treeReducer(tree, treeActions.unlockSkill('c'))).toBe(tree);
+  });
+
+  it('does nothing for a skill that is already unlocked, or unknown', () => {
+    expect(treeReducer(tree, treeActions.unlockSkill('a'))).toBe(tree);
+    expect(treeReducer(tree, treeActions.unlockSkill('missing'))).toBe(tree);
+  });
+});
+
+describe('skill/relocked', () => {
+  // a → b → c and a → d; all unlocked except d.
+  const progress = buildTree({
+    skills: ['a', 'b', 'c', 'd'],
+    edges: [
+      ['a', 'b'],
+      ['b', 'c'],
+      ['a', 'd'],
+    ],
+    unlocked: ['a', 'b', 'c'],
+  });
+
+  it('re-locks the skill and every unlocked skill that depends on it', () => {
+    const next = treeReducer(progress, treeActions.relockSkill('a'));
+    expect(unlockedIds(next)).toEqual([]);
+  });
+
+  it('leaves skills that do not depend on it alone', () => {
+    const next = treeReducer(progress, treeActions.relockSkill('b'));
+    expect(unlockedIds(next)).toEqual(['a']);
+  });
+
+  it('does nothing for a skill that is not unlocked, or unknown', () => {
+    expect(treeReducer(progress, treeActions.relockSkill('d'))).toBe(progress);
+    expect(treeReducer(progress, treeActions.relockSkill('missing'))).toBe(progress);
+  });
+});
