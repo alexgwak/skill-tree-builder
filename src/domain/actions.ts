@@ -20,10 +20,13 @@ export type SkillChanges = Partial<Pick<Skill, 'name' | 'description' | 'cost'>>
  * both calls must give the same result.
  */
 export type TreeAction =
-  | { type: 'skill/added'; skill: Omit<Skill, 'unlocked'> }
+  | { type: 'skill/added'; skill: Omit<Skill, 'unlocked'>; prerequisiteIds: SkillId[] }
   | { type: 'skill/updated'; id: SkillId; changes: SkillChanges }
   | { type: 'skill/moved'; id: SkillId; position: Position }
   | { type: 'skill/deleted'; id: SkillId }
+  | { type: 'prerequisite/added'; source: SkillId; target: SkillId }
+  | { type: 'prerequisite/removed'; source: SkillId; target: SkillId }
+  | { type: 'prerequisites/set'; id: SkillId; prerequisiteIds: SkillId[] }
   | { type: 'tree/replaced'; tree: TreeState };
 
 /** The action with the given type, e.g. `ActionOf<'skill/added'>`. */
@@ -34,9 +37,10 @@ export type ActionOf<T extends TreeAction['type']> = Extract<TreeAction, { type:
  * action type, so callers can read generated values, such as the id of a new skill.
  */
 export const treeActions = {
-  addSkill: (input: SkillInput): ActionOf<'skill/added'> => ({
+  addSkill: (input: SkillInput, prerequisiteIds: SkillId[] = []): ActionOf<'skill/added'> => ({
     type: 'skill/added',
     skill: { ...input, id: createId() },
+    prerequisiteIds,
   }),
   updateSkill: (id: SkillId, changes: SkillChanges): ActionOf<'skill/updated'> => ({
     type: 'skill/updated',
@@ -49,5 +53,21 @@ export const treeActions = {
     position,
   }),
   deleteSkill: (id: SkillId): ActionOf<'skill/deleted'> => ({ type: 'skill/deleted', id }),
+  addPrerequisite: (source: SkillId, target: SkillId): ActionOf<'prerequisite/added'> => ({
+    type: 'prerequisite/added',
+    source,
+    target,
+  }),
+  removePrerequisite: (source: SkillId, target: SkillId): ActionOf<'prerequisite/removed'> => ({
+    type: 'prerequisite/removed',
+    source,
+    target,
+  }),
+  /** Replaces all of a skill's prerequisites, as the skill form's multi-select does. */
+  setPrerequisites: (id: SkillId, prerequisiteIds: SkillId[]): ActionOf<'prerequisites/set'> => ({
+    type: 'prerequisites/set',
+    id,
+    prerequisiteIds,
+  }),
   replaceTree: (tree: TreeState): ActionOf<'tree/replaced'> => ({ type: 'tree/replaced', tree }),
 };
