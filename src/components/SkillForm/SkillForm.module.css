@@ -1,0 +1,81 @@
+@layer components {
+  .form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .field > label,
+  .prerequisites > legend {
+    font-weight: 600;
+  }
+
+  .optional {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .input {
+    inline-size: 100%;
+    padding: var(--space-2);
+    border: var(--shape-border-width) solid var(--color-border);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface);
+  }
+
+  .input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
+  textarea.input {
+    resize: vertical;
+  }
+
+  .cost {
+    inline-size: 8rem;
+  }
+
+  .error {
+    color: var(--color-danger);
+    font-size: 0.875rem;
+  }
+
+  .prerequisites {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .options {
+    max-block-size: 12rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--space-2);
+    border: var(--shape-border-width) solid var(--color-border);
+    border-radius: var(--shape-radius);
+    list-style: none;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 1.75rem;
+  }
+
+  .option[data-blocked] {
+    color: var(--color-text-muted);
+  }
+
+  .hint {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+}
