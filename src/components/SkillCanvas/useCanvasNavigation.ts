@@ -1,0 +1,78 @@
+import { useReactFlow, useStoreApi } from '@xyflow/react';
+import { useCallback } from 'react';
+import type { Position, SkillId } from '../../domain/types';
+
+/** How long panning to a skill takes, unless the user prefers reduced motion. */
+const PAN_DURATION_MS = 300;
+
+/** How many animation frames to wait for a new node to be measured and shown. */
+const MAX_FRAMES = 30;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function findNodeElement(id: SkillId): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>('.react-flow__node')].find(
+    (element) => element.dataset.id === id,
+  );
+}
+
+/**
+ * Moving around the canvas from outside it. Must be used inside a `ReactFlowProvider`.
+ *
+ * - `getViewCenter()`: the point in the middle of what the user is looking at.
+ * - `revealSkill(id)`: pans the view to a skill and moves keyboard focus to it. A node
+ *   that was just added isn't shown until React Flow has measured it, so this waits for it
+ *   for a few frames.
+ */
+export function useCanvasNavigation() {
+  const { screenToFlowPosition, setCenter, getZoom, getInternalNode } = useReactFlow();
+  const store = useStoreApi();
+
+  const getViewCenter = useCallback((): Position => {
+    const bounds = store.getState().domNode?.getBoundingClientRect();
+    if (!bounds) {
+      return { x: 0, y: 0 };
+    }
+    return screenToFlowPosition({
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    });
+  }, [store, screenToFlowPosition]);
+
+  const revealSkill = useCallback(
+    (id: SkillId) => {
+      let frames = 0;
+      const attempt = () => {
+        const element = findNodeElement(id);
+        const node = getInternalNode(id);
+        const width = node?.measured.width;
+        const height = node?.measured.height;
+        if (
+          element &&
+          node &&
+          width &&
+          height &&
+          getComputedStyle(element).visibility !== 'hidden'
+        ) {
+          const { x, y } = node.internals.positionAbsolute;
+          void setCenter(x + width / 2, y + height / 2, {
+            zoom: getZoom(),
+            duration: prefersReducedMotion() ? 0 : PAN_DURATION_MS,
+          });
+          element.focus({ preventScroll: true });
+        } else if (frames++ < MAX_FRAMES) {
+          requestAnimationFrame(attempt);
+        }
+      };
+      requestAnimationFrame(attempt);
+    },
+    [getInternalNode, setCenter, getZoom],
+  );
+
+  return { getViewCenter, revealSkill };
+}

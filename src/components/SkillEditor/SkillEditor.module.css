@@ -1,0 +1,12 @@
+@layer layout {
+  /* The toolbar across the top, and the canvas filling the rest of the screen. */
+  .editor {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    block-size: 100dvh;
+  }
+
+  .main {
+    min-block-size: 0;
+  }
+}
