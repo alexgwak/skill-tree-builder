@@ -12,6 +12,7 @@ interface SkillDetailsPanelProps {
   /** Moves the selection to another skill, such as one of the listed prerequisites. */
   onSelectSkill: (id: SkillId) => void;
   onEdit: (id: SkillId) => void;
+  onDelete: (id: SkillId) => void;
 }
 
 /**
@@ -23,6 +24,7 @@ export function SkillDetailsPanel({
   selectedId,
   onSelectSkill,
   onEdit,
+  onDelete,
 }: SkillDetailsPanelProps) {
   const headingId = useId();
   const skill = selectedId ? tree.skills[selectedId] : undefined;
@@ -89,6 +91,9 @@ export function SkillDetailsPanel({
       {related(getDependentIds(tree, skill.id), 'Needed by')}
       <div className={styles.actions}>
         <Button onClick={() => onEdit(skill.id)}>Edit</Button>
+        <Button variant="danger" onClick={() => onDelete(skill.id)}>
+          Delete
+        </Button>
       </div>
     </aside>
   );

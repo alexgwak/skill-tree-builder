@@ -13,7 +13,13 @@ import { SkillCanvas } from './SkillCanvas';
 /** The canvas with its selection held in state, as the editor holds it. */
 function CanvasWithSelection() {
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
-  return <SkillCanvas selectedId={selectedId} onSelectedIdChange={setSelectedId} />;
+  return (
+    <SkillCanvas
+      selectedId={selectedId}
+      onSelectedIdChange={setSelectedId}
+      onDeleteRequest={() => {}}
+    />
+  );
 }
 
 function renderCanvas() {

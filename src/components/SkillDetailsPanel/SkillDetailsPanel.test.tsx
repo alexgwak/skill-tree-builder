@@ -22,15 +22,17 @@ const tree: TreeState = {
 function renderPanel(selectedId: SkillId | null) {
   const onSelectSkill = vi.fn();
   const onEdit = vi.fn();
+  const onDelete = vi.fn();
   render(
     <SkillDetailsPanel
       tree={tree}
       selectedId={selectedId}
       onSelectSkill={onSelectSkill}
       onEdit={onEdit}
+      onDelete={onDelete}
     />,
   );
-  return { onSelectSkill, onEdit, user: userEvent.setup() };
+  return { onSelectSkill, onEdit, onDelete, user: userEvent.setup() };
 }
 
 describe('SkillDetailsPanel', () => {
@@ -64,13 +66,16 @@ describe('SkillDetailsPanel', () => {
     expect(within(panel).getByRole('button', { name: 'b, Available' })).toBeInTheDocument();
   });
 
-  it('selects a related skill, and opens the editor', async () => {
-    const { onSelectSkill, onEdit, user } = renderPanel('b');
+  it('selects a related skill, and asks to edit or delete', async () => {
+    const { onSelectSkill, onEdit, onDelete, user } = renderPanel('b');
 
     await user.click(screen.getByRole('button', { name: 'c, Locked' }));
     expect(onSelectSkill).toHaveBeenCalledWith('c');
 
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledWith('b');
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith('b');
   });
 });

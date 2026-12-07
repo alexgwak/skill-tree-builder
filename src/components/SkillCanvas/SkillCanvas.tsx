@@ -7,7 +7,14 @@ import {
   type IsValidConnection,
   type NodeChange,
 } from '@xyflow/react';
-import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type SetStateAction,
+} from 'react';
 import { treeActions } from '../../domain/actions';
 import { getStatuses, validateConnection } from '../../domain/graph';
 import type { SkillId } from '../../domain/types';
@@ -31,6 +38,8 @@ interface SkillCanvasProps {
   /** The selected skill, shared with the rest of the editor. One skill at a time. */
   selectedId: SkillId | null;
   onSelectedIdChange: Dispatch<SetStateAction<SkillId | null>>;
+  /** Delete or Backspace on a focused skill asks to delete it; the editor confirms first. */
+  onDeleteRequest: (id: SkillId) => void;
 }
 
 /**
@@ -40,7 +49,7 @@ interface SkillCanvasProps {
  * user makes on the canvas (moving a node, connecting two skills) goes through the reducer.
  * Node sizes are view state kept here; the selection belongs to the editor.
  */
-export function SkillCanvas({ selectedId, onSelectedIdChange }: SkillCanvasProps) {
+export function SkillCanvas({ selectedId, onSelectedIdChange, onDeleteRequest }: SkillCanvasProps) {
   const tree = useSkillTree();
   const dispatch = useSkillTreeDispatch();
   const { color } = useTheme().tokens;
@@ -70,8 +79,7 @@ export function SkillCanvas({ selectedId, onSelectedIdChange }: SkillCanvasProps
           const { id, selected } = change;
           onSelectedIdChange((previous) => (selected ? id : previous === id ? null : previous));
         }
-        // Removals never arrive: the delete key is turned off below, so deleting always goes
-        // through the app's own confirmation.
+        // Removals never arrive: React Flow's delete key is turned off below.
       }
     },
     [dispatch, onSelectedIdChange],
@@ -92,6 +100,19 @@ export function SkillCanvas({ selectedId, onSelectedIdChange }: SkillCanvasProps
     [dispatch],
   );
 
+  // React Flow's own delete key is turned off below; this replaces it, so deleting always
+  // goes through the confirmation. Only a focused node counts, never the whole selection.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Delete' && event.key !== 'Backspace') {
+      return;
+    }
+    const id = (event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
+    if (id) {
+      event.preventDefault();
+      onDeleteRequest(id);
+    }
+  };
+
   return (
     <div className={styles.canvas}>
       <ReactFlow
@@ -107,6 +128,7 @@ export function SkillCanvas({ selectedId, onSelectedIdChange }: SkillCanvasProps
         selectionKeyCode={null}
         fitView
         fitViewOptions={FIT_VIEW_OPTIONS}
+        onKeyDown={onKeyDown}
         aria-label="Skill tree"
       >
         <Background />

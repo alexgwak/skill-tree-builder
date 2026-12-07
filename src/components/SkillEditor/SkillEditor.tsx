@@ -1,19 +1,31 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { treeActions } from '../../domain/actions';
 import { getPrerequisiteIds } from '../../domain/graph';
 import type { SkillId } from '../../domain/types';
 import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
+import { ConfirmDialog } from '../Dialog/ConfirmDialog';
 import { SkillCanvas } from '../SkillCanvas/SkillCanvas';
 import { useCanvasNavigation } from '../SkillCanvas/useCanvasNavigation';
 import { SkillDetailsPanel } from '../SkillDetailsPanel/SkillDetailsPanel';
 import { SkillForm } from '../SkillForm/SkillForm';
 import type { SkillFormResult } from '../SkillForm/skillFormValues';
 import { Toolbar } from '../Toolbar/Toolbar';
+import { findNeighbor } from './neighbor';
 import { placeNewSkill } from './placement';
 import styles from './SkillEditor.module.css';
 
 /** Which dialog is open, if any. */
-type DialogState = { type: 'create' } | { type: 'edit'; id: SkillId } | null;
+type DialogState =
+  { type: 'create' } | { type: 'edit'; id: SkillId } | { type: 'delete'; id: SkillId } | null;
+
+/** What the delete confirmation says will happen. */
+function describeDeletion(name: string, connections: number): string {
+  const along =
+    connections === 0
+      ? ''
+      : `, along with its ${connections} ${connections === 1 ? 'connection' : 'connections'} to other skills`;
+  return `“${name}” will be deleted${along}. This can’t be undone.`;
+}
 
 /** Whether two lists hold the same ids, in any order. */
 function sameIds(a: SkillId[], b: SkillId[]): boolean {
@@ -31,6 +43,7 @@ export function SkillEditor() {
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const { getViewCenter, revealSkill } = useCanvasNavigation();
+  const addSkillRef = useRef<HTMLButtonElement>(null);
 
   /** Adds the skill (see `placeNewSkill` for where), then selects it and moves focus to it. */
   const createSkill = ({ prerequisiteIds, ...details }: SkillFormResult) => {
@@ -62,19 +75,47 @@ export function SkillEditor() {
     revealSkill(id);
   };
 
+  /**
+   * Deletes the skill and its connections, then selects a neighboring skill and moves focus
+   * to it, or to Add skill if the tree is now empty.
+   */
+  const deleteSkill = (id: SkillId) => {
+    const neighbor = findNeighbor(tree, id);
+    dispatch(treeActions.deleteSkill(id));
+    setDialog(null);
+    setSelectedId(neighbor);
+    if (neighbor) {
+      revealSkill(neighbor);
+    } else {
+      // After the dialog has handed focus back to whatever opened it.
+      requestAnimationFrame(() => addSkillRef.current?.focus());
+    }
+  };
+
   const editedSkill = dialog?.type === 'edit' ? tree.skills[dialog.id] : undefined;
+  const deletedSkill = dialog?.type === 'delete' ? tree.skills[dialog.id] : undefined;
+  const deletedConnections = deletedSkill
+    ? tree.prerequisites.filter(
+        (edge) => edge.source === deletedSkill.id || edge.target === deletedSkill.id,
+      ).length
+    : 0;
 
   return (
     <div className={styles.editor}>
-      <Toolbar onAddSkill={() => setDialog({ type: 'create' })} />
+      <Toolbar onAddSkill={() => setDialog({ type: 'create' })} addSkillRef={addSkillRef} />
       <main className={styles.main}>
-        <SkillCanvas selectedId={selectedId} onSelectedIdChange={setSelectedId} />
+        <SkillCanvas
+          selectedId={selectedId}
+          onSelectedIdChange={setSelectedId}
+          onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
+        />
       </main>
       <SkillDetailsPanel
         tree={tree}
         selectedId={selectedId}
         onSelectSkill={selectSkill}
         onEdit={(id) => setDialog({ type: 'edit', id })}
+        onDelete={(id) => setDialog({ type: 'delete', id })}
       />
       {dialog?.type === 'create' && (
         <SkillForm tree={tree} onSubmit={createSkill} onCancel={() => setDialog(null)} />
@@ -86,6 +127,17 @@ export function SkillEditor() {
           onSubmit={(result) => editSkill(editedSkill.id, result)}
           onCancel={() => setDialog(null)}
         />
+      )}
+      {deletedSkill && (
+        <ConfirmDialog
+          title="Delete skill?"
+          confirmLabel="Delete"
+          danger
+          onConfirm={() => deleteSkill(deletedSkill.id)}
+          onCancel={() => setDialog(null)}
+        >
+          <p>{describeDeletion(deletedSkill.name, deletedConnections)}</p>
+        </ConfirmDialog>
       )}
     </div>
   );
