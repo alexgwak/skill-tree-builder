@@ -17,7 +17,7 @@ const tree = buildTree({
 const view = {
   statuses: getStatuses(tree),
   sizes: { a: { width: 120, height: 40 } },
-  selectedIds: new Set(['b']),
+  selectedId: 'b',
 };
 
 describe('toFlowNodes', () => {

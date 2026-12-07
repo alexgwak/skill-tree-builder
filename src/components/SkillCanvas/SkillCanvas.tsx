@@ -7,7 +7,7 @@ import {
   type IsValidConnection,
   type NodeChange,
 } from '@xyflow/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { treeActions } from '../../domain/actions';
 import { getStatuses, validateConnection } from '../../domain/graph';
 import type { SkillId } from '../../domain/types';
@@ -23,24 +23,33 @@ import './reactFlow.css';
 const nodeTypes = { skill: SkillNode };
 const edgeTypes = { skill: SkillEdge };
 
+// The view fits the tree when it first appears, but never zooms in past 100%: a tree
+// with one skill would otherwise fill the screen.
+const FIT_VIEW_OPTIONS = { maxZoom: 1 };
+
+interface SkillCanvasProps {
+  /** The selected skill, shared with the rest of the editor. One skill at a time. */
+  selectedId: SkillId | null;
+  onSelectedIdChange: Dispatch<SetStateAction<SkillId | null>>;
+}
+
 /**
  * The skill tree drawn with React Flow.
  *
  * React Flow only renders: nodes and edges are rebuilt from the tree, and every change a
  * user makes on the canvas (moving a node, connecting two skills) goes through the reducer.
- * Node sizes and selection are view state, kept here.
+ * Node sizes are view state kept here; the selection belongs to the editor.
  */
-export function SkillCanvas() {
+export function SkillCanvas({ selectedId, onSelectedIdChange }: SkillCanvasProps) {
   const tree = useSkillTree();
   const dispatch = useSkillTreeDispatch();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<SkillId>>(() => new Set());
 
   const statuses = useMemo(() => getStatuses(tree), [tree]);
   const nodes = useMemo(
-    () => toFlowNodes(tree, { statuses, sizes, selectedIds }),
-    [tree, statuses, sizes, selectedIds],
+    () => toFlowNodes(tree, { statuses, sizes, selectedId }),
+    [tree, statuses, sizes, selectedId],
   );
   const edges = useMemo(
     () => toFlowEdges(tree, { default: color.edge, unlocked: color.edgeUnlocked }),
@@ -56,22 +65,16 @@ export function SkillCanvas() {
           const { id, dimensions } = change;
           setSizes((previous) => ({ ...previous, [id]: dimensions }));
         } else if (change.type === 'select') {
+          // Selecting one skill deselects the previous one, in either order, so a deselect
+          // only clears the selection if it is still that skill.
           const { id, selected } = change;
-          setSelectedIds((previous) => {
-            const next = new Set(previous);
-            if (selected) {
-              next.add(id);
-            } else {
-              next.delete(id);
-            }
-            return next;
-          });
+          onSelectedIdChange((previous) => (selected ? id : previous === id ? null : previous));
         }
         // Removals never arrive: the delete key is turned off below, so deleting always goes
         // through the app's own confirmation.
       }
     },
-    [dispatch],
+    [dispatch, onSelectedIdChange],
   );
 
   // Checked while dragging, so a target that would create a cycle looks invalid before
@@ -100,7 +103,10 @@ export function SkillCanvas() {
         onConnect={onConnect}
         isValidConnection={isValidConnection}
         deleteKeyCode={null}
+        multiSelectionKeyCode={null}
+        selectionKeyCode={null}
         fitView
+        fitViewOptions={FIT_VIEW_OPTIONS}
         aria-label="Skill tree"
       >
         <Background />

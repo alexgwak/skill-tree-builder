@@ -1,18 +1,26 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadTree, saveTree } from '../../domain/persistence';
+import type { SkillId } from '../../domain/types';
 import { SkillTreeProvider } from '../../state/SkillTreeProvider';
 import { SAVE_DELAY_MS } from '../../state/usePersistentReducer';
 import { buildTree } from '../../test/treeBuilders';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { SkillCanvas } from './SkillCanvas';
 
+/** The canvas with its selection held in state, as the editor holds it. */
+function CanvasWithSelection() {
+  const [selectedId, setSelectedId] = useState<SkillId | null>(null);
+  return <SkillCanvas selectedId={selectedId} onSelectedIdChange={setSelectedId} />;
+}
+
 function renderCanvas() {
   return render(
     <ThemeProvider>
       <SkillTreeProvider>
-        <SkillCanvas />
+        <CanvasWithSelection />
       </SkillTreeProvider>
     </ThemeProvider>,
   );

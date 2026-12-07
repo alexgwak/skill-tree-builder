@@ -19,13 +19,13 @@ export interface ViewState {
    * kept separately and put back on each node.
    */
   sizes: Record<SkillId, NodeSize>;
-  selectedIds: ReadonlySet<SkillId>;
+  selectedId: SkillId | null;
 }
 
 /** The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them. */
 export function toFlowNodes(
   tree: TreeState,
-  { statuses, sizes, selectedIds }: ViewState,
+  { statuses, sizes, selectedId }: ViewState,
 ): SkillFlowNode[] {
   return Object.values(tree.skills).map((skill) => {
     const status = statuses[skill.id] ?? 'locked';
@@ -36,7 +36,7 @@ export function toFlowNodes(
       data: { name: skill.name, status },
       ariaLabel: `${skill.name}, ${STATUS_LABELS[status]}`,
       measured: sizes[skill.id],
-      selected: selectedIds.has(skill.id),
+      selected: skill.id === selectedId,
     };
   });
 }
