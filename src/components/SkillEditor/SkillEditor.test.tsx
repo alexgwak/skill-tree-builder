@@ -132,3 +132,60 @@ describe('editing a skill', () => {
     expect(screen.queryByText('First skill')).toBeNull();
   });
 });
+
+describe('deleting a skill', () => {
+  it('confirms with what will be removed, then moves to a neighboring skill', async () => {
+    // a → b → c
+    saveTree(
+      buildTree({
+        skills: ['a', 'b', 'c'],
+        edges: [
+          ['a', 'b'],
+          ['b', 'c'],
+        ],
+      }),
+    );
+    const { user } = renderApp();
+    await selectNode(user, 'b, Locked');
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(screen.getByRole('dialog', { name: 'Delete skill?' })).toHaveTextContent(
+      '“b” will be deleted, along with its 2 connections to other skills. This can’t be undone.',
+    );
+    await user.click(dialog().getByRole('button', { name: 'Delete' }));
+
+    expect(screen.queryByRole('group', { name: /^b,/ })).toBeNull();
+    // c lost its only prerequisite, so it is available now.
+    expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'a' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('group', { name: 'a, Available' })).toHaveFocus());
+  });
+
+  it('opens the confirmation from the Delete key, and cancelling keeps the skill', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    const node = await screen.findByRole('group', { name: 'a, Available' });
+    act(() => {
+      node.focus();
+    });
+    await user.keyboard('{Delete}');
+
+    expect(dialog().getByText('“a” will be deleted. This can’t be undone.')).toBeInTheDocument();
+    await user.click(dialog().getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(node).toBeInTheDocument();
+    expect(node).toHaveFocus();
+  });
+
+  it('moves focus to Add skill after deleting the last skill', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await selectNode(user, 'a, Available');
+    await user.keyboard('{Backspace}');
+    await user.click(dialog().getByRole('button', { name: 'Delete' }));
+
+    expect(screen.queryAllByRole('group')).toEqual([]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add skill' })).toHaveFocus());
+  });
+});
