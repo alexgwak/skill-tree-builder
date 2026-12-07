@@ -1,8 +1,12 @@
+import { ThemeProvider } from './theme/ThemeProvider';
+
 function App() {
   return (
-    <main>
-      <h1>Skill Tree Builder</h1>
-    </main>
+    <ThemeProvider>
+      <main>
+        <h1>Skill Tree Builder</h1>
+      </main>
+    </ThemeProvider>
   );
 }
 
