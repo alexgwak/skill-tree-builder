@@ -1,0 +1,64 @@
+@layer components {
+  .node {
+    /* Each status sets these three; everything else reads them. */
+    --node-bg: var(--color-node-available-bg);
+    --node-border: var(--color-node-available-border);
+    --node-text: var(--color-node-available-text);
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 11rem;
+    padding: var(--space-2) var(--space-3);
+    border: var(--shape-border-width) solid var(--node-border);
+    border-radius: var(--shape-radius);
+    background: var(--node-bg);
+    color: var(--node-text);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .node[data-status='locked'] {
+    --node-bg: var(--color-node-locked-bg);
+    --node-border: var(--color-node-locked-border);
+    --node-text: var(--color-node-locked-text);
+
+    border-style: dashed;
+  }
+
+  .node[data-status='unlocked'] {
+    --node-bg: var(--color-node-unlocked-bg);
+    --node-border: var(--color-node-unlocked-border);
+    --node-text: var(--color-node-unlocked-text);
+  }
+
+  /* React Flow marks the selected node's wrapper; a selected node gets a heavier border. */
+  :global(.selected) > .node {
+    box-shadow: 0 0 0 var(--shape-border-width) var(--node-border);
+  }
+
+  .icon {
+    flex: none;
+  }
+
+  .text {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .status {
+    font-size: 0.75rem;
+  }
+
+  .handle {
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border: var(--shape-border-width) solid var(--node-border);
+    background: var(--node-bg);
+  }
+}
