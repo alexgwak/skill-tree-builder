@@ -1,0 +1,64 @@
+/*
+ * React Flow's own stylesheet goes in the base layer, so the app's component and skin
+ * layers always win over it.
+ */
+@import '@xyflow/react/dist/base.css' layer(base);
+
+@layer base {
+  /* Point React Flow's variables at the theme, so the canvas follows it. */
+  .react-flow {
+    --xy-background-color: var(--color-canvas);
+    --xy-background-pattern-color: var(--color-divider);
+    --xy-edge-stroke: var(--color-edge);
+    --xy-connectionline-stroke: var(--color-edge-highlight);
+    --xy-connectionline-stroke-width: 2;
+    --xy-attribution-background-color: transparent;
+    --xy-selection-background-color: color-mix(in srgb, var(--color-focus-ring) 10%, transparent);
+    --xy-selection-border: var(--shape-border-width) dashed var(--color-focus-ring);
+  }
+
+  /*
+   * The reset limits SVGs to their container's width, but React Flow draws edges in SVGs
+   * inside a container with no width, which would shrink them to nothing.
+   */
+  .react-flow__edges svg {
+    max-inline-size: none;
+  }
+
+  .react-flow__attribution a {
+    color: var(--color-text-muted);
+  }
+
+  .react-flow__controls {
+    border: var(--shape-border-width) solid var(--color-border);
+    border-radius: var(--shape-radius);
+    overflow: hidden;
+  }
+
+  .react-flow__controls-button {
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: none;
+    border-block-end: var(--shape-border-width) solid var(--color-divider);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .react-flow__controls-button:last-child {
+    border-block-end: none;
+  }
+
+  .react-flow__controls-button:hover {
+    background: var(--color-surface);
+  }
+
+  .react-flow__controls-button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .react-flow__controls-button:disabled {
+    color: var(--color-text-muted);
+    cursor: default;
+  }
+}
