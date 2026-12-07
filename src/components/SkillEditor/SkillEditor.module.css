@@ -1,12 +1,31 @@
 @layer layout {
-  /* The toolbar across the top, and the canvas filling the rest of the screen. */
+  /*
+   * The toolbar across the top; below it, the canvas filling the space and the details
+   * panel beside it. The panel is a sibling of <main>, not inside it, so it stays a
+   * top-level landmark for screen readers.
+   */
   .editor {
     display: grid;
     grid-template-rows: auto 1fr;
+    grid-template-columns: 1fr minmax(16rem, 20rem);
+    grid-template-areas:
+      'toolbar toolbar'
+      'canvas panel';
     block-size: 100dvh;
   }
 
+  .editor > header {
+    grid-area: toolbar;
+  }
+
   .main {
+    grid-area: canvas;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  .editor > aside {
+    grid-area: panel;
     min-block-size: 0;
   }
 }

@@ -1,0 +1,76 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { SkillId, TreeState } from '../../domain/types';
+import { buildTree } from '../../test/treeBuilders';
+import { SkillDetailsPanel } from './SkillDetailsPanel';
+
+// a → b → c, with a unlocked.
+const base = buildTree({
+  skills: ['a', 'b', 'c'],
+  edges: [
+    ['a', 'b'],
+    ['b', 'c'],
+  ],
+  unlocked: ['a'],
+});
+const tree: TreeState = {
+  ...base,
+  skills: { ...base.skills, b: { ...base.skills.b!, description: 'Second skill', cost: 3 } },
+};
+
+function renderPanel(selectedId: SkillId | null) {
+  const onSelectSkill = vi.fn();
+  const onEdit = vi.fn();
+  render(
+    <SkillDetailsPanel
+      tree={tree}
+      selectedId={selectedId}
+      onSelectSkill={onSelectSkill}
+      onEdit={onEdit}
+    />,
+  );
+  return { onSelectSkill, onEdit, user: userEvent.setup() };
+}
+
+describe('SkillDetailsPanel', () => {
+  it('asks for a selection when nothing is selected', () => {
+    renderPanel(null);
+    expect(screen.getByRole('complementary', { name: 'Skill details' })).toBeInTheDocument();
+    expect(screen.getByText('Select a skill to see its details here.')).toBeInTheDocument();
+  });
+
+  it('treats a selected skill that no longer exists as no selection', () => {
+    renderPanel('missing');
+    expect(screen.getByRole('complementary', { name: 'Skill details' })).toBeInTheDocument();
+  });
+
+  it("shows the skill's status, description, cost and related skills", () => {
+    renderPanel('b');
+    const panel = screen.getByRole('complementary', { name: 'b' });
+
+    expect(within(panel).getByText('Available')).toBeInTheDocument();
+    expect(within(panel).getByText('Second skill')).toBeInTheDocument();
+    expect(within(panel).getByText('3')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'a, Unlocked' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'c, Locked' })).toBeInTheDocument();
+  });
+
+  it('says when a skill has no cost or related skills', () => {
+    renderPanel('a');
+    const panel = screen.getByRole('complementary', { name: 'a' });
+
+    expect(within(panel).getAllByText('None')).toHaveLength(2);
+    expect(within(panel).getByRole('button', { name: 'b, Available' })).toBeInTheDocument();
+  });
+
+  it('selects a related skill, and opens the editor', async () => {
+    const { onSelectSkill, onEdit, user } = renderPanel('b');
+
+    await user.click(screen.getByRole('button', { name: 'c, Locked' }));
+    expect(onSelectSkill).toHaveBeenCalledWith('c');
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledWith('b');
+  });
+});

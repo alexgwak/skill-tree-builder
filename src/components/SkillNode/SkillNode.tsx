@@ -1,8 +1,8 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo } from 'react';
 import type { SkillStatus } from '../../domain/types';
-import { Icon, type IconName } from '../Icon/Icon';
-import { STATUS_LABELS } from '../statusLabels';
+import { Icon } from '../Icon/Icon';
+import { STATUS_ICONS, STATUS_LABELS } from '../statusDisplay';
 import styles from './SkillNode.module.css';
 
 export type SkillNodeData = {
@@ -11,12 +11,6 @@ export type SkillNodeData = {
 };
 
 export type SkillFlowNode = Node<SkillNodeData, 'skill'>;
-
-const STATUS_ICONS: Record<SkillStatus, IconName> = {
-  locked: 'lock',
-  available: 'unlock',
-  unlocked: 'check',
-};
 
 /**
  * A skill on the canvas. Its status is shown three ways, never by color alone: an icon,
