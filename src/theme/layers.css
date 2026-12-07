@@ -1,0 +1,67 @@
+/*
+ * Cascade layer order. A later layer always wins over an earlier one, whatever the
+ * selectors' specificity, so a skin (the last layer) can restyle any component without
+ * specificity fights or !important. Component styles go in `components`.
+ */
+@layer reset, base, layout, components, skin;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body,
+  h1,
+  h2,
+  h3,
+  p,
+  figure,
+  ul,
+  ol {
+    margin: 0;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+@layer base {
+  :root {
+    /* Spacing is structure, not skin, so it is the same in every theme. */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+
+    /* Until ThemeProvider sets the theme, use the browser's own light or dark colors. */
+    color-scheme: light dark;
+    font-family: var(--font-family, system-ui, sans-serif);
+    line-height: 1.5;
+    color: var(--color-text, CanvasText);
+    background: var(--color-surface, Canvas);
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
