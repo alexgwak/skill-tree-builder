@@ -1,0 +1,95 @@
+import { useId } from 'react';
+import { getDependentIds, getPrerequisiteIds, getStatus } from '../../domain/graph';
+import type { SkillId, TreeState } from '../../domain/types';
+import { Button } from '../Button/Button';
+import { Icon } from '../Icon/Icon';
+import { STATUS_ICONS, STATUS_LABELS } from '../statusDisplay';
+import styles from './SkillDetailsPanel.module.css';
+
+interface SkillDetailsPanelProps {
+  tree: TreeState;
+  selectedId: SkillId | null;
+  /** Moves the selection to another skill, such as one of the listed prerequisites. */
+  onSelectSkill: (id: SkillId) => void;
+  onEdit: (id: SkillId) => void;
+}
+
+/**
+ * Everything about the selected skill, and the actions for it. Related skills are buttons,
+ * so the tree can be explored from here with the keyboard alone.
+ */
+export function SkillDetailsPanel({
+  tree,
+  selectedId,
+  onSelectSkill,
+  onEdit,
+}: SkillDetailsPanelProps) {
+  const headingId = useId();
+  const skill = selectedId ? tree.skills[selectedId] : undefined;
+
+  if (!skill) {
+    return (
+      <aside className={styles.panel} aria-labelledby={headingId}>
+        <h2 id={headingId} className={styles.heading}>
+          Skill details
+        </h2>
+        <p className={styles.muted}>Select a skill to see its details here.</p>
+      </aside>
+    );
+  }
+
+  const status = getStatus(tree, skill.id);
+  const related = (ids: SkillId[], title: string) => (
+    <section className={styles.section}>
+      <h3 className={styles.subheading}>{title}</h3>
+      {ids.length === 0 ? (
+        <p className={styles.muted}>None</p>
+      ) : (
+        <ul className={styles.related}>
+          {ids.map((id) => {
+            const other = tree.skills[id];
+            if (!other) {
+              return null;
+            }
+            const otherStatus = getStatus(tree, id);
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className={styles.link}
+                  aria-label={`${other.name}, ${STATUS_LABELS[otherStatus]}`}
+                  onClick={() => onSelectSkill(id)}
+                >
+                  <Icon name={STATUS_ICONS[otherStatus]} />
+                  {other.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+
+  return (
+    <aside className={styles.panel} aria-labelledby={headingId}>
+      <h2 id={headingId} className={styles.heading}>
+        {skill.name}
+      </h2>
+      <p className={styles.status} data-status={status}>
+        <Icon name={STATUS_ICONS[status]} />
+        {STATUS_LABELS[status]}
+      </p>
+      {skill.description && <p className={styles.description}>{skill.description}</p>}
+      <dl className={styles.facts}>
+        <dt>Cost</dt>
+        <dd>{skill.cost ?? 'None'}</dd>
+      </dl>
+      {related(getPrerequisiteIds(tree, skill.id), 'Prerequisites')}
+      {related(getDependentIds(tree, skill.id), 'Needed by')}
+      <div className={styles.actions}>
+        <Button onClick={() => onEdit(skill.id)}>Edit</Button>
+      </div>
+    </aside>
+  );
+}

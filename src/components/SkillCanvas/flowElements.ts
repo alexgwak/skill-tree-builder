@@ -2,7 +2,7 @@ import { MarkerType } from '@xyflow/react';
 import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
 import type { SkillEdgeState, SkillFlowEdge } from '../SkillEdge/SkillEdge';
 import type { SkillFlowNode } from '../SkillNode/SkillNode';
-import { STATUS_LABELS } from '../statusLabels';
+import { STATUS_LABELS } from '../statusDisplay';
 
 /** A node's size as React Flow measured it. */
 export interface NodeSize {
