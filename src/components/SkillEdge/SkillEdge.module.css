@@ -1,0 +1,11 @@
+@layer components {
+  .edge {
+    stroke: var(--color-edge);
+    stroke-width: 1.5;
+  }
+
+  .edge[data-state='unlocked'] {
+    stroke: var(--color-edge-unlocked);
+    stroke-width: 2;
+  }
+}
