@@ -1,0 +1,103 @@
+import { palette, type ThemeTokens } from './tokens';
+
+const { white, gray, neutral, green, amber, red, blue, violet } = palette;
+
+/** The plain v1 look shared by every theme: system font, 1px borders, a small radius. */
+const base = {
+  shape: { radius: '6px', borderWidth: '1px' },
+  font: { family: "system-ui, 'Segoe UI', Roboto, sans-serif" },
+  motion: {
+    durationFast: '150ms',
+    durationBase: '250ms',
+    easeOut: 'cubic-bezier(0.2, 0, 0, 1)',
+    feedbackIntensity: 1,
+  },
+  sound: { pack: 'synth' },
+} satisfies Omit<ThemeTokens, 'colorScheme' | 'color'>;
+
+/**
+ * All themes. `satisfies` checks that each theme defines every token while keeping the
+ * object's exact keys, so `ThemeName` is the list of theme names.
+ */
+export const themes = {
+  light: {
+    ...base,
+    colorScheme: 'light',
+    color: {
+      surface: gray[50],
+      surfaceRaised: white,
+      canvas: gray[100],
+      text: gray[900],
+      textMuted: gray[600],
+      border: gray[500],
+      divider: gray[200],
+      accent: green[700],
+      accentText: white,
+      focusRing: blue[600],
+      danger: red[700],
+
+      nodeLockedBg: gray[200],
+      nodeLockedBorder: gray[500],
+      nodeLockedText: gray[700],
+      nodeAvailableBg: white,
+      nodeAvailableBorder: green[700],
+      nodeAvailableText: gray[900],
+      nodeUnlockedBg: green[700],
+      nodeUnlockedBorder: green[900],
+      nodeUnlockedText: white,
+      nodeDimmedBg: gray[50],
+      nodeDimmedBorder: gray[500],
+      nodeDimmedText: gray[600],
+      searchMatch: violet[600],
+
+      edge: gray[600],
+      edgeUnlocked: green[700],
+      edgeHighlight: violet[600],
+      edgeDimmed: gray[500],
+      previewRelock: amber[700],
+      previewRemove: red[700],
+    },
+  },
+  dark: {
+    ...base,
+    colorScheme: 'dark',
+    color: {
+      surface: neutral[950],
+      surfaceRaised: neutral[900],
+      canvas: neutral[950],
+      text: neutral[50],
+      textMuted: neutral[400],
+      border: neutral[500],
+      divider: neutral[800],
+      accent: green[400],
+      accentText: neutral[950],
+      focusRing: blue[400],
+      danger: red[400],
+
+      nodeLockedBg: neutral[800],
+      nodeLockedBorder: neutral[500],
+      nodeLockedText: neutral[300],
+      nodeAvailableBg: neutral[900],
+      nodeAvailableBorder: green[400],
+      nodeAvailableText: neutral[50],
+      nodeUnlockedBg: green[800],
+      nodeUnlockedBorder: green[400],
+      nodeUnlockedText: white,
+      nodeDimmedBg: neutral[900],
+      nodeDimmedBorder: neutral[500],
+      nodeDimmedText: neutral[400],
+      searchMatch: violet[400],
+
+      edge: neutral[400],
+      edgeUnlocked: green[400],
+      edgeHighlight: violet[400],
+      edgeDimmed: neutral[500],
+      previewRelock: amber[400],
+      previewRemove: red[400],
+    },
+  },
+} satisfies Record<string, ThemeTokens>;
+
+export type ThemeName = keyof typeof themes;
+
+export const themeNames = Object.keys(themes) as ThemeName[];
