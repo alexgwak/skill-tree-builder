@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+
+/** Outlines on a 24×24 grid, drawn with the current text color. */
+const ICONS = {
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 7.75-1.4" />
+    </>
+  ),
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof ICONS;
+
+interface IconProps {
+  name: IconName;
+  /**
+   * What the icon means, for screen readers. Leave it out when nearby text already says
+   * the same thing; the icon is then hidden from screen readers.
+   */
+  label?: string;
+  size?: number;
+  className?: string;
+}
+
+/**
+ * Every icon in the app goes through this component, so a skin can swap the whole icon
+ * set in one place.
+ */
+export function Icon({ name, label, size = 16, className }: IconProps) {
+  const accessibility = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      focusable="false"
+      data-icon={name}
+      {...accessibility}
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
