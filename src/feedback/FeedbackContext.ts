@@ -2,6 +2,7 @@ import { createContext } from 'react';
 import type { SkillId, TreeState } from '../domain/types';
 import type { EdgeEffect, NodeEffect } from './effects';
 import type { FeedbackEvent } from './events';
+import type { FeedbackSettings } from './feedbackSettings';
 
 /** Reports an event; `tree` is the tree after it, to look up the skills' names. */
 export type ReportFeedback = (event: FeedbackEvent, tree: TreeState) => void;
@@ -20,3 +21,13 @@ export interface ActiveEffects {
 export const NO_ACTIVE_EFFECTS: ActiveEffects = { nodes: {}, edges: {} };
 
 export const ActiveEffectsContext = createContext<ActiveEffects>(NO_ACTIVE_EFFECTS);
+
+export interface FeedbackSettingsValue {
+  settings: FeedbackSettings;
+  /** Applies and saves new settings. */
+  setSettings: (settings: FeedbackSettings) => void;
+  /** Whether this device can vibrate; the haptics setting is hidden if it can't. */
+  canVibrate: boolean;
+}
+
+export const FeedbackSettingsContext = createContext<FeedbackSettingsValue | null>(null);

@@ -2,7 +2,9 @@ import { useContext } from 'react';
 import {
   ActiveEffectsContext,
   FeedbackContext,
+  FeedbackSettingsContext,
   type ActiveEffects,
+  type FeedbackSettingsValue,
   type ReportFeedback,
 } from './FeedbackContext';
 
@@ -18,4 +20,13 @@ export function useFeedback(): ReportFeedback {
 /** The animations playing now, for the canvas to show. Empty outside a `FeedbackProvider`. */
 export function useActiveEffects(): ActiveEffects {
   return useContext(ActiveEffectsContext);
+}
+
+/** The sound and haptics settings. Must be used inside a `FeedbackProvider`. */
+export function useFeedbackSettings(): FeedbackSettingsValue {
+  const value = useContext(FeedbackSettingsContext);
+  if (!value) {
+    throw new Error('useFeedbackSettings must be used inside a FeedbackProvider');
+  }
+  return value;
 }

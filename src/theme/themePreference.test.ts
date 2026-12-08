@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadThemePreference, saveThemePreference, SETTINGS_KEY } from './themePreference';
+import { SETTINGS_KEY } from '../settings/settingsStorage';
+import { loadThemePreference, saveThemePreference } from './themePreference';
 
 afterEach(() => {
   localStorage.clear();

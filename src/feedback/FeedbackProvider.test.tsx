@@ -4,14 +4,19 @@ import { buildTree } from '../test/treeBuilders';
 import { EFFECT_DURATION_MS, EFFECT_STAGGER_MS } from './effects';
 import type { FeedbackEvent } from './events';
 import { FeedbackProvider } from './FeedbackProvider';
+import type { FeedbackService } from './feedbackService';
 import { useActiveEffects, useFeedback } from './useFeedback';
 
 const tree = buildTree({ skills: ['a', 'b', 'c'] });
 
-/** Reports events, and lists the skills playing an effect. */
+/**
+ * Reports events, and lists the skills playing an effect. A stand-in plays the sounds and
+ * vibrations.
+ */
 function renderProvider() {
+  const service: FeedbackService = { canVibrate: false, configure: vi.fn(), play: vi.fn() };
   const { result } = renderHook(() => ({ report: useFeedback(), effects: useActiveEffects() }), {
-    wrapper: FeedbackProvider,
+    wrapper: ({ children }) => <FeedbackProvider service={service}>{children}</FeedbackProvider>,
   });
   return {
     send: (event: FeedbackEvent) =>
@@ -19,6 +24,7 @@ function renderProvider() {
         result.current.report(event, tree);
       }),
     playing: () => Object.keys(result.current.effects.nodes).join(' '),
+    service,
   };
 }
 
@@ -80,5 +86,13 @@ describe('FeedbackProvider', () => {
       vi.advanceTimersByTime(EFFECT_DURATION_MS / 2);
     });
     expect(playing()).toBe('a');
+  });
+
+  it('plays each event’s cue, with the saved settings', () => {
+    const { send, service } = renderProvider();
+    expect(service.configure).toHaveBeenCalledWith({ sound: false, volume: 0.5, haptics: false });
+
+    send({ type: 'skill/relocked', ids: ['a', 'b'] });
+    expect(service.play).toHaveBeenCalledWith('cascade');
   });
 });
