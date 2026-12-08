@@ -1,6 +1,7 @@
 import { MarkerType } from '@xyflow/react';
 import { describe, expect, it } from 'vitest';
 import { getStatuses } from '../../domain/graph';
+import { searchSkills } from '../../domain/search';
 import { EFFECT_STAGGER_MS } from '../../feedback/effects';
 import { NO_ACTIVE_EFFECTS } from '../../feedback/FeedbackContext';
 import { buildTree } from '../../test/treeBuilders';
@@ -23,6 +24,7 @@ const view = {
   preview: { nodes: {}, edges: {} },
   describedBy: (id: string) => `about-${id}`,
   effects: NO_ACTIVE_EFFECTS,
+  search: null,
 };
 
 describe('toFlowNodes', () => {
@@ -79,6 +81,11 @@ describe('toFlowNodes', () => {
     expect(c?.data.effect).toBeUndefined();
   });
 
+  it('marks how each skill relates to the search', () => {
+    const nodes = toFlowNodes(tree, { ...view, search: searchSkills(tree, 'b') });
+    expect(nodes.map((node) => node.data.search)).toEqual(['path', 'match', 'dimmed']);
+  });
+
   it('puts back measured sizes and selection', () => {
     const [a, b] = toFlowNodes(tree, view);
     expect(a?.measured).toEqual({ width: 120, height: 40 });
@@ -95,19 +102,23 @@ describe('toFlowEdges', () => {
     relock: '#333333',
     remove: '#444444',
     highlight: '#555555',
+    dimmed: '#666666',
   };
-  const noPreview = { nodes: {}, edges: {} };
+  const edgeView = {
+    arrowColors: colors,
+    preview: { nodes: {}, edges: {} },
+    effects: NO_ACTIVE_EFFECTS,
+    search: null,
+  };
 
   it('turns each prerequisite into a skill edge from prerequisite to dependent', () => {
     expect(
-      toFlowEdges(tree, colors, noPreview, NO_ACTIVE_EFFECTS).map(
-        ({ id, type, source, target }) => ({
-          id,
-          type,
-          source,
-          target,
-        }),
-      ),
+      toFlowEdges(tree, edgeView).map(({ id, type, source, target }) => ({
+        id,
+        type,
+        source,
+        target,
+      })),
     ).toEqual([
       { id: 'a->b', type: 'skill', source: 'a', target: 'b' },
       { id: 'b->c', type: 'skill', source: 'b', target: 'c' },
@@ -115,7 +126,7 @@ describe('toFlowEdges', () => {
   });
 
   it('marks edges whose prerequisite is unlocked, with a matching arrow', () => {
-    const [fromUnlocked, fromLocked] = toFlowEdges(tree, colors, noPreview, NO_ACTIVE_EFFECTS);
+    const [fromUnlocked, fromLocked] = toFlowEdges(tree, edgeView);
     expect(fromUnlocked?.data).toEqual({ state: 'unlocked' });
     expect(fromUnlocked?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#222222' });
     expect(fromLocked?.data).toEqual({ state: 'default' });
@@ -123,27 +134,43 @@ describe('toFlowEdges', () => {
   });
 
   it('marks edges that are part of a preview, with an arrow in the preview color', () => {
-    const [ab, bc] = toFlowEdges(
-      tree,
-      colors,
-      { nodes: {}, edges: { 'a->b': 'remove' } },
-      NO_ACTIVE_EFFECTS,
-    );
+    const [ab, bc] = toFlowEdges(tree, {
+      ...edgeView,
+      preview: { nodes: {}, edges: { 'a->b': 'remove' } },
+    });
     expect(ab?.data).toEqual({ state: 'unlocked', preview: 'remove' });
     expect(ab?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#444444' });
     expect(bc?.data?.preview).toBeUndefined();
   });
 
   it('marks edges that are playing an effect', () => {
-    const [ab] = toFlowEdges(tree, colors, noPreview, {
-      nodes: {},
-      edges: { 'a->b': { effect: 'pulse', key: 4 } },
+    const [ab] = toFlowEdges(tree, {
+      ...edgeView,
+      effects: { nodes: {}, edges: { 'a->b': { effect: 'pulse', key: 4 } } },
     });
     expect(ab?.data?.effect).toEqual({ effect: 'pulse', key: 4 });
   });
 
+  it('highlights edges on a match’s path and fades the rest, arrows included', () => {
+    // Searching for b: a → b is on its path; b → c is not.
+    const [ab, bc] = toFlowEdges(tree, { ...edgeView, search: searchSkills(tree, 'b') });
+    expect(ab?.data?.search).toBe('highlight');
+    expect(ab?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#555555' });
+    expect(bc?.data?.search).toBe('dimmed');
+    expect(bc?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#666666' });
+  });
+
+  it('lets a preview win over the search', () => {
+    const [ab] = toFlowEdges(tree, {
+      ...edgeView,
+      preview: { nodes: {}, edges: { 'a->b': 'remove' } },
+      search: searchSkills(tree, 'c'),
+    });
+    expect(ab?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#444444' });
+  });
+
   it('keeps edges out of selection and keyboard focus', () => {
-    for (const edge of toFlowEdges(tree, colors, noPreview, NO_ACTIVE_EFFECTS)) {
+    for (const edge of toFlowEdges(tree, edgeView)) {
       expect(edge.selectable).toBe(false);
       expect(edge.focusable).toBe(false);
     }

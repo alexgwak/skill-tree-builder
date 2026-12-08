@@ -40,6 +40,8 @@ export type FeedbackEvent =
       path: SkillId[];
     }
   | { type: 'connection/rejected'; reason: 'duplicate'; source: SkillId; target: SkillId }
+  /** How many skills match the search, once typing has paused. */
+  | { type: 'search/matched'; count: number }
   | { type: 'tree/load-failed' }
   | { type: 'tree/repaired' }
   | { type: 'tree/save-failed' };

@@ -31,6 +31,7 @@ export function cueOf(tree: TreeState, event: FeedbackEvent): Cue | null {
     case 'tree/save-failed':
       return 'error';
     case 'tree/repaired':
+    case 'search/matched':
       return null;
   }
 }

@@ -9,6 +9,17 @@
     stroke-width: 2;
   }
 
+  /* A search fades the edges off every match's path, and thickens the ones on it. */
+  .edge[data-search='dimmed'] {
+    stroke: var(--color-edge-dimmed);
+    stroke-width: 1;
+  }
+
+  .edge[data-search='highlight'] {
+    stroke: var(--color-edge-highlight);
+    stroke-width: 2.5;
+  }
+
   /* Previews are dashed as well as colored, so they never rely on color alone. */
   .edge[data-preview] {
     stroke-width: 2;
