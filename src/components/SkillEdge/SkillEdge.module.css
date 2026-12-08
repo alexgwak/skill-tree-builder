@@ -8,4 +8,22 @@
     stroke: var(--color-edge-unlocked);
     stroke-width: 2;
   }
+
+  /* Previews are dashed as well as colored, so they never rely on color alone. */
+  .edge[data-preview] {
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+  }
+
+  .edge[data-preview='relock'] {
+    stroke: var(--color-preview-relock);
+  }
+
+  .edge[data-preview='remove'] {
+    stroke: var(--color-preview-remove);
+  }
+
+  .edge[data-preview='highlight'] {
+    stroke: var(--color-edge-highlight);
+  }
 }

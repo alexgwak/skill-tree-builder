@@ -2,7 +2,9 @@ import {
   Background,
   Controls,
   ReactFlow,
+  useConnection,
   type Connection,
+  type ConnectionState,
   type Edge,
   type IsValidConnection,
   type NodeChange,
@@ -21,6 +23,7 @@ import {
 } from 'react';
 import { treeActions } from '../../domain/actions';
 import { getStatuses, validateConnection } from '../../domain/graph';
+import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
 import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
 import { useTheme } from '../../theme/useTheme';
@@ -45,6 +48,28 @@ function nodeIdOf(target: EventTarget): SkillId | undefined {
     : undefined;
 }
 
+/** Where a preview request comes from. The pointer wins over keyboard focus. */
+export type PreviewSource = 'hover' | 'focus';
+
+/**
+ * The prerequisite being dragged, once it is over a skill it can connect to. A drag can
+ * start from either end, so the handle it started from says which skill is the source.
+ */
+function selectConnection({
+  inProgress,
+  isValid,
+  fromNode,
+  fromHandle,
+  toNode,
+}: ConnectionState): PreviewIntent | null {
+  if (!inProgress || !isValid || !toNode) {
+    return null;
+  }
+  return fromHandle.type === 'source'
+    ? { type: 'connect', source: fromNode.id, target: toNode.id }
+    : { type: 'connect', source: toNode.id, target: fromNode.id };
+}
+
 /** Where the last press on a node started, to tell a first tap from a second one. */
 interface Press {
   id: SkillId;
@@ -52,7 +77,7 @@ interface Press {
   wasSelected: boolean;
 }
 
-interface SkillCanvasProps {
+export interface SkillCanvasProps {
   /** The selected skill, shared with the rest of the editor. One skill at a time. */
   selectedId: SkillId | null;
   onSelectedIdChange: Dispatch<SetStateAction<SkillId | null>>;
@@ -61,6 +86,10 @@ interface SkillCanvasProps {
    * screens a second tap. The editor decides what it does (unlock or re-lock).
    */
   onActivate: (id: SkillId) => void;
+  /** The action to preview, as the editor decides it (after its delay). */
+  preview: PreviewIntent | null;
+  /** The pointer or focus moved onto a skill (its main action), or off it (`null`). */
+  onPreview: (source: PreviewSource, intent: PreviewIntent | null) => void;
   /** Delete or Backspace on a focused skill asks to delete it; the editor confirms first. */
   onDeleteRequest: (id: SkillId) => void;
 }
@@ -71,11 +100,15 @@ interface SkillCanvasProps {
  * React Flow only renders: nodes and edges are rebuilt from the tree, and every change a
  * user makes on the canvas (moving a node, connecting two skills) goes through the reducer.
  * Node sizes are view state kept here; the selection belongs to the editor.
+ *
+ * Must be used inside a `ReactFlowProvider`: it follows connections being dragged.
  */
 export function SkillCanvas({
   selectedId,
   onSelectedIdChange,
   onActivate,
+  preview,
+  onPreview,
   onDeleteRequest,
 }: SkillCanvasProps) {
   const tree = useSkillTree();
@@ -84,14 +117,31 @@ export function SkillCanvas({
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
   const pressRef = useRef<Press | null>(null);
 
+  // While a prerequisite is dragged onto a skill, its consequences show straight away.
+  const connecting = useConnection(selectConnection);
+  const previewed = useMemo(
+    () => getPreview(tree, connecting ?? preview),
+    [tree, connecting, preview],
+  );
+
   const statuses = useMemo(() => getStatuses(tree), [tree]);
   const nodes = useMemo(
-    () => toFlowNodes(tree, { statuses, sizes, selectedId }),
-    [tree, statuses, sizes, selectedId],
+    () => toFlowNodes(tree, { statuses, sizes, selectedId, preview: previewed }),
+    [tree, statuses, sizes, selectedId, previewed],
+  );
+  const arrowColors = useMemo(
+    () => ({
+      default: color.edge,
+      unlocked: color.edgeUnlocked,
+      relock: color.previewRelock,
+      remove: color.previewRemove,
+      highlight: color.edgeHighlight,
+    }),
+    [color],
   );
   const edges = useMemo(
-    () => toFlowEdges(tree, { default: color.edge, unlocked: color.edgeUnlocked }),
-    [tree, color.edge, color.edgeUnlocked],
+    () => toFlowEdges(tree, arrowColors, previewed),
+    [tree, arrowColors, previewed],
   );
 
   const onNodesChange = useCallback(
@@ -135,6 +185,13 @@ export function SkillCanvas({
     const id = nodeIdOf(event.target);
     if (id) {
       onSelectedIdChange(id);
+      onPreview('focus', { type: 'activate', id });
+    }
+  };
+
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (nodeIdOf(event.target)) {
+      onPreview('focus', null);
     }
   };
 
@@ -190,6 +247,8 @@ export function SkillCanvas({
         onNodesChange={onNodesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
+        onNodeMouseEnter={(_, node) => onPreview('hover', { type: 'activate', id: node.id })}
+        onNodeMouseLeave={() => onPreview('hover', null)}
         isValidConnection={isValidConnection}
         deleteKeyCode={null}
         multiSelectionKeyCode={null}
@@ -198,6 +257,7 @@ export function SkillCanvas({
         fitViewOptions={FIT_VIEW_OPTIONS}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
+        onBlur={onBlur}
         onPointerDownCapture={onPointerDownCapture}
         aria-label="Skill tree"
       >

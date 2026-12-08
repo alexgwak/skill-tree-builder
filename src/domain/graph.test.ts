@@ -7,6 +7,7 @@ import {
   getDependentIds,
   getDescendants,
   getMissingPrerequisites,
+  getNewlyAvailable,
   getPrerequisiteIds,
   getRelockCascade,
   getStatus,
@@ -20,15 +21,16 @@ import {
 // a   d    e (no connections)
 //  ↘ ↗
 //   c
-const diamondTree = buildTree({
+const diamondSpec = {
   skills: ['a', 'b', 'c', 'd', 'e'],
   edges: [
     ['a', 'b'],
     ['a', 'c'],
     ['b', 'd'],
     ['c', 'd'],
-  ],
-});
+  ] satisfies [string, string][],
+};
+const diamondTree = buildTree(diamondSpec);
 
 describe('prerequisiteId', () => {
   it('derives the edge id from its endpoints', () => {
@@ -208,6 +210,37 @@ describe('getRelockCascade', () => {
   it('returns nothing for a skill that is not unlocked', () => {
     expect(getRelockCascade(chain, 'd')).toEqual([]);
     expect(getRelockCascade(chain, 'missing')).toEqual([]);
+  });
+});
+
+describe('getNewlyAvailable', () => {
+  // The diamond with a unlocked: b and c are available, d needs both.
+  const tree = buildTree({ ...diamondSpec, unlocked: ['a'] });
+  // The same with c unlocked too: d needs only b now.
+  const withC = buildTree({ ...diamondSpec, unlocked: ['a', 'c'] });
+
+  it('returns dependents whose only missing prerequisite is the skill', () => {
+    expect(getNewlyAvailable(diamondTree, 'a')).toEqual(['b', 'c']);
+    expect(getNewlyAvailable(withC, 'b')).toEqual(['d']);
+  });
+
+  it('leaves out dependents that still need other skills', () => {
+    expect(getNewlyAvailable(tree, 'b')).toEqual([]);
+  });
+
+  it('returns nothing for a skill that is not available', () => {
+    expect(getNewlyAvailable(tree, 'a')).toEqual([]);
+    expect(getNewlyAvailable(tree, 'd')).toEqual([]);
+    expect(getNewlyAvailable(tree, 'missing')).toEqual([]);
+  });
+
+  it('matches what unlocking the skill actually changes', () => {
+    const unlocked = buildTree({ ...diamondSpec, unlocked: ['a', 'b', 'c'] });
+    const becameAvailable = diffStatuses(withC, unlocked)
+      .filter((change) => change.to === 'available')
+      .map((change) => change.id);
+    expect(becameAvailable).toEqual(['d']);
+    expect(getNewlyAvailable(withC, 'b')).toEqual(becameAvailable);
   });
 });
 

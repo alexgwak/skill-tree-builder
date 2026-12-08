@@ -5,10 +5,12 @@ import {
   getPrerequisiteIds,
   getStatus,
 } from '../../domain/graph';
+import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId, TreeState } from '../../domain/types';
 import { Button } from '../Button/Button';
 import { formatList } from '../formatList';
 import { Icon } from '../Icon/Icon';
+import type { PreviewSource } from '../SkillCanvas/SkillCanvas';
 import { STATUS_ICONS, STATUS_LABELS } from '../statusDisplay';
 import styles from './SkillDetailsPanel.module.css';
 
@@ -19,6 +21,8 @@ interface SkillDetailsPanelProps {
   onSelectSkill: (id: SkillId) => void;
   /** Unlocks or re-locks the skill, the same as clicking its node. */
   onActivate: (id: SkillId) => void;
+  /** The pointer or focus moved onto an action button (`intent`), or off it (`null`). */
+  onPreview: (source: PreviewSource, intent: PreviewIntent | null) => void;
   onEdit: (id: SkillId) => void;
   onDelete: (id: SkillId) => void;
 }
@@ -32,6 +36,7 @@ export function SkillDetailsPanel({
   selectedId,
   onSelectSkill,
   onActivate,
+  onPreview,
   onEdit,
   onDelete,
 }: SkillDetailsPanelProps) {
@@ -50,6 +55,15 @@ export function SkillDetailsPanel({
   }
 
   const status = getStatus(tree, skill.id);
+
+  /** Shows what a button would do while the pointer or focus is on it. */
+  const previewOn = (intent: PreviewIntent) => ({
+    onMouseEnter: () => onPreview('hover', intent),
+    onMouseLeave: () => onPreview('hover', null),
+    onFocus: () => onPreview('focus', intent),
+    onBlur: () => onPreview('focus', null),
+  });
+
   const related = (ids: SkillId[], title: string) => (
     <section className={styles.section}>
       <h3 className={styles.subheading}>{title}</h3>
@@ -105,6 +119,7 @@ export function SkillDetailsPanel({
           variant={status === 'available' ? 'primary' : 'secondary'}
           className={styles.statusAction}
           onClick={() => onActivate(skill.id)}
+          {...previewOn({ type: 'activate', id: skill.id })}
         >
           {status === 'available' ? 'Unlock' : 'Re-lock'}
         </Button>
@@ -118,7 +133,11 @@ export function SkillDetailsPanel({
       {related(getDependentIds(tree, skill.id), 'Needed by')}
       <div className={styles.actions}>
         <Button onClick={() => onEdit(skill.id)}>Edit</Button>
-        <Button variant="danger" onClick={() => onDelete(skill.id)}>
+        <Button
+          variant="danger"
+          onClick={() => onDelete(skill.id)}
+          {...previewOn({ type: 'delete', id: skill.id })}
+        >
           Delete
         </Button>
       </div>

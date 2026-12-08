@@ -268,3 +268,55 @@ describe('unlocking and re-locking', () => {
     expect(screen.getByRole('group', { name: 'b, Unlocked' })).toBeInTheDocument();
   });
 });
+
+describe('previews', () => {
+  /** The preview each skill shows, by name. */
+  const previews = (): Record<string, string | undefined> =>
+    Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>('.react-flow__node')].map(
+        (node): [string, string | undefined] => [
+          node.getAttribute('aria-label')?.split(',')[0] ?? '',
+          node.querySelector<HTMLElement>('[data-status]')?.dataset.preview,
+        ],
+      ),
+    );
+
+  it('shows what re-locking would do while the skill has focus, until it is acted on', async () => {
+    // a → b, both unlocked.
+    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']], unlocked: ['a', 'b'] }));
+    const { user } = renderApp();
+    await selectNode('b, Unlocked');
+    await waitFor(() => expect(previews()).toEqual({ a: undefined, b: 'relock' }));
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('group', { name: 'b, Available' })).toHaveFocus();
+    expect(previews()).toEqual({ a: undefined, b: undefined });
+  });
+
+  it('shows what will be removed while the delete confirmation is open', async () => {
+    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
+    const { user } = renderApp();
+    await selectNode('a, Available');
+    await user.keyboard('{Delete}');
+
+    expect(previews()).toEqual({ a: 'remove', b: undefined });
+    expect(document.querySelector('.react-flow__edge-path')).toHaveAttribute(
+      'data-preview',
+      'remove',
+    );
+
+    await user.click(dialog().getByRole('button', { name: 'Cancel' }));
+    // Focus is back on the node, whose own preview (what unlocking it frees up) follows.
+    await waitFor(() => expect(previews()).toEqual({ a: undefined, b: 'gain' }));
+  });
+
+  it('shows the whole re-lock chain while the re-lock confirmation is open', async () => {
+    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']], unlocked: ['a', 'b'] }));
+    const { user } = renderApp();
+    await selectNode('a, Unlocked');
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('dialog', { name: 'Re-lock skill?' })).toBeInTheDocument();
+    expect(previews()).toEqual({ a: 'relock', b: 'relock' });
+  });
+});

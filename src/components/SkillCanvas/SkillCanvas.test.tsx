@@ -1,38 +1,45 @@
+import { ReactFlowProvider } from '@xyflow/react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadTree, saveTree } from '../../domain/persistence';
+import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
 import { SkillTreeProvider } from '../../state/SkillTreeProvider';
 import { SAVE_DELAY_MS } from '../../state/usePersistentReducer';
 import { buildTree } from '../../test/treeBuilders';
 import { ThemeProvider } from '../../theme/ThemeProvider';
-import { SkillCanvas } from './SkillCanvas';
+import { SkillCanvas, type SkillCanvasProps } from './SkillCanvas';
+
+type HarnessProps = Pick<SkillCanvasProps, 'onActivate' | 'preview' | 'onPreview'>;
 
 /** The canvas with its selection held in state, as the editor holds it. */
-function CanvasWithSelection({ onActivate }: { onActivate: (id: SkillId) => void }) {
+function CanvasWithSelection(props: HarnessProps) {
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   return (
     <SkillCanvas
       selectedId={selectedId}
       onSelectedIdChange={setSelectedId}
-      onActivate={onActivate}
       onDeleteRequest={() => {}}
+      {...props}
     />
   );
 }
 
-function renderCanvas() {
+function renderCanvas(preview: PreviewIntent | null = null) {
   const onActivate = vi.fn();
+  const onPreview = vi.fn();
   render(
     <ThemeProvider>
       <SkillTreeProvider>
-        <CanvasWithSelection onActivate={onActivate} />
+        <ReactFlowProvider>
+          <CanvasWithSelection onActivate={onActivate} preview={preview} onPreview={onPreview} />
+        </ReactFlowProvider>
       </SkillTreeProvider>
     </ThemeProvider>,
   );
-  return { onActivate };
+  return { onActivate, onPreview };
 }
 
 function focus(element: HTMLElement) {
@@ -128,6 +135,36 @@ describe('SkillCanvas', () => {
     renderCanvas();
     expect(screen.getByRole('application', { name: 'Skill tree' })).toBeInTheDocument();
     expect(screen.queryAllByRole('group')).toEqual([]);
+  });
+
+  it('asks to preview the action of the skill under the pointer or focus', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onPreview } = renderCanvas();
+    const node = await screen.findByRole('group', { name: 'a, Available' });
+
+    fireEvent.mouseEnter(node);
+    expect(onPreview).toHaveBeenLastCalledWith('hover', { type: 'activate', id: 'a' });
+    fireEvent.mouseLeave(node);
+    expect(onPreview).toHaveBeenLastCalledWith('hover', null);
+
+    focus(node);
+    expect(onPreview).toHaveBeenLastCalledWith('focus', { type: 'activate', id: 'a' });
+    act(() => {
+      node.blur();
+    });
+    expect(onPreview).toHaveBeenLastCalledWith('focus', null);
+  });
+
+  it('shows the preview it is given on skills and edges', async () => {
+    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
+    renderCanvas({ type: 'delete', id: 'a' });
+    const node = await screen.findByRole('group', { name: 'a, Available' });
+
+    expect(node.querySelector('[data-preview="remove"] [data-icon="trash"]')).not.toBeNull();
+    expect(document.querySelector('.react-flow__edge-path')).toHaveAttribute(
+      'data-preview',
+      'remove',
+    );
   });
 
   it('selects a skill and moves it with the keyboard, saving its new position', async () => {

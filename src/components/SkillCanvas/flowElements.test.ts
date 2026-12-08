@@ -18,6 +18,7 @@ const view = {
   statuses: getStatuses(tree),
   sizes: { a: { width: 120, height: 40 } },
   selectedId: 'b',
+  preview: { nodes: {}, edges: {} },
 };
 
 describe('toFlowNodes', () => {
@@ -44,6 +45,12 @@ describe('toFlowNodes', () => {
     ]);
   });
 
+  it('marks skills that are part of a preview', () => {
+    const [a, b] = toFlowNodes(tree, { ...view, preview: { nodes: { a: 'relock' }, edges: {} } });
+    expect(a?.data.preview).toBe('relock');
+    expect(b?.data.preview).toBeUndefined();
+  });
+
   it('puts back measured sizes and selection', () => {
     const [a, b] = toFlowNodes(tree, view);
     expect(a?.measured).toEqual({ width: 120, height: 40 });
@@ -54,11 +61,18 @@ describe('toFlowNodes', () => {
 });
 
 describe('toFlowEdges', () => {
-  const colors = { default: '#111111', unlocked: '#222222' };
+  const colors = {
+    default: '#111111',
+    unlocked: '#222222',
+    relock: '#333333',
+    remove: '#444444',
+    highlight: '#555555',
+  };
+  const noPreview = { nodes: {}, edges: {} };
 
   it('turns each prerequisite into a skill edge from prerequisite to dependent', () => {
     expect(
-      toFlowEdges(tree, colors).map(({ id, type, source, target }) => ({
+      toFlowEdges(tree, colors, noPreview).map(({ id, type, source, target }) => ({
         id,
         type,
         source,
@@ -71,15 +85,22 @@ describe('toFlowEdges', () => {
   });
 
   it('marks edges whose prerequisite is unlocked, with a matching arrow', () => {
-    const [fromUnlocked, fromLocked] = toFlowEdges(tree, colors);
+    const [fromUnlocked, fromLocked] = toFlowEdges(tree, colors, noPreview);
     expect(fromUnlocked?.data).toEqual({ state: 'unlocked' });
     expect(fromUnlocked?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#222222' });
     expect(fromLocked?.data).toEqual({ state: 'default' });
     expect(fromLocked?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#111111' });
   });
 
+  it('marks edges that are part of a preview, with an arrow in the preview color', () => {
+    const [ab, bc] = toFlowEdges(tree, colors, { nodes: {}, edges: { 'a->b': 'remove' } });
+    expect(ab?.data).toEqual({ state: 'unlocked', preview: 'remove' });
+    expect(ab?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#444444' });
+    expect(bc?.data?.preview).toBeUndefined();
+  });
+
   it('keeps edges out of selection and keyboard focus', () => {
-    for (const edge of toFlowEdges(tree, colors)) {
+    for (const edge of toFlowEdges(tree, colors, noPreview)) {
       expect(edge.selectable).toBe(false);
       expect(edge.focusable).toBe(false);
     }

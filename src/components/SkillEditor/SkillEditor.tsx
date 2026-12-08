@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { treeActions } from '../../domain/actions';
 import { getPrerequisiteIds, getRelockCascade, getStatus } from '../../domain/graph';
+import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
 import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
 import { ConfirmDialog } from '../Dialog/ConfirmDialog';
-import { SkillCanvas } from '../SkillCanvas/SkillCanvas';
+import { SkillCanvas, type PreviewSource } from '../SkillCanvas/SkillCanvas';
 import { useCanvasNavigation } from '../SkillCanvas/useCanvasNavigation';
 import { SkillDetailsPanel } from '../SkillDetailsPanel/SkillDetailsPanel';
 import { SkillForm } from '../SkillForm/SkillForm';
@@ -13,6 +14,7 @@ import { Toolbar } from '../Toolbar/Toolbar';
 import { findNeighbor } from './neighbor';
 import { placeNewSkill } from './placement';
 import styles from './SkillEditor.module.css';
+import { usePreview } from './usePreview';
 
 /** Which dialog is open, if any. */
 type DialogState =
@@ -38,8 +40,8 @@ function sameIds(a: SkillId[], b: SkillId[]): boolean {
 
 /**
  * The editing screen: toolbar, canvas, details panel and dialogs. It owns the editor's UI
- * state, which isn't saved: the selected skill and the open dialog. Must be used inside a
- * `ReactFlowProvider`, so the toolbar and dialogs can move the canvas.
+ * state, which isn't saved: the selected skill, the open dialog and the previewed action.
+ * Must be used inside a `ReactFlowProvider`, so the toolbar and dialogs can move the canvas.
  */
 export function SkillEditor() {
   const tree = useSkillTree();
@@ -48,6 +50,28 @@ export function SkillEditor() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const { getViewCenter, revealSkill } = useCanvasNavigation();
   const addSkillRef = useRef<HTMLButtonElement>(null);
+
+  // The action to preview: the open dialog's, else what the pointer is on, else what has
+  // focus. A dialog's preview shows straight away; the others after a short delay.
+  const [hovered, setHovered] = useState<PreviewIntent | null>(null);
+  const [focused, setFocused] = useState<PreviewIntent | null>(null);
+  const dialogPreview: PreviewIntent | null =
+    dialog?.type === 'relock'
+      ? { type: 'activate', id: dialog.id }
+      : dialog?.type === 'delete'
+        ? { type: 'delete', id: dialog.id }
+        : null;
+  const { preview, dismiss: dismissPreview } = usePreview(
+    dialogPreview ?? hovered ?? focused,
+    dialogPreview !== null,
+  );
+  const requestPreview = useCallback((source: PreviewSource, intent: PreviewIntent | null) => {
+    if (source === 'hover') {
+      setHovered(intent);
+    } else {
+      setFocused(intent);
+    }
+  }, []);
 
   /** Adds the skill (see `placeNewSkill` for where), then selects it and moves focus to it. */
   const createSkill = ({ prerequisiteIds, ...details }: SkillFormResult) => {
@@ -86,11 +110,13 @@ export function SkillEditor() {
     const status = getStatus(tree, id);
     if (status === 'available') {
       dispatch(treeActions.unlockSkill(id));
+      dismissPreview();
     } else if (status === 'unlocked') {
       if (getRelockCascade(tree, id).length > 1) {
         setDialog({ type: 'relock', id });
       } else {
         dispatch(treeActions.relockSkill(id));
+        dismissPreview();
       }
     }
   };
@@ -98,6 +124,7 @@ export function SkillEditor() {
   const relockSkill = (id: SkillId) => {
     dispatch(treeActions.relockSkill(id));
     setDialog(null);
+    dismissPreview();
   };
 
   const selectSkill = (id: SkillId) => {
@@ -113,6 +140,7 @@ export function SkillEditor() {
     const neighbor = findNeighbor(tree, id);
     dispatch(treeActions.deleteSkill(id));
     setDialog(null);
+    setHovered(null);
     setSelectedId(neighbor);
     if (neighbor) {
       revealSkill(neighbor);
@@ -141,6 +169,8 @@ export function SkillEditor() {
           selectedId={selectedId}
           onSelectedIdChange={setSelectedId}
           onActivate={activateSkill}
+          preview={preview}
+          onPreview={requestPreview}
           onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
         />
       </main>
@@ -149,6 +179,7 @@ export function SkillEditor() {
         selectedId={selectedId}
         onSelectSkill={selectSkill}
         onActivate={activateSkill}
+        onPreview={requestPreview}
         onEdit={(id) => setDialog({ type: 'edit', id })}
         onDelete={(id) => setDialog({ type: 'delete', id })}
       />
