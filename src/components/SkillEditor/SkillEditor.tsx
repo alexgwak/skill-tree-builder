@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { treeActions } from '../../domain/actions';
-import { getPrerequisiteIds, getRelockCascade, getStatus } from '../../domain/graph';
+import { getRelockCascade, getStatus } from '../../domain/graph';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
-import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
+import { useSkillTree } from '../../state/useSkillTree';
+import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { ConfirmDialog } from '../Dialog/ConfirmDialog';
 import { SkillCanvas, type PreviewSource } from '../SkillCanvas/SkillCanvas';
 import { useCanvasNavigation } from '../SkillCanvas/useCanvasNavigation';
@@ -33,11 +33,6 @@ function describeDeletion(name: string, connections: number): string {
   return `“${name}” will be deleted${along}. This can’t be undone.`;
 }
 
-/** Whether two lists hold the same ids, in any order. */
-function sameIds(a: SkillId[], b: SkillId[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
-}
-
 /**
  * The editing screen: toolbar, canvas, details panel and dialogs. It owns the editor's UI
  * state, which isn't saved: the selected skill, the open dialog and the previewed action.
@@ -45,7 +40,7 @@ function sameIds(a: SkillId[], b: SkillId[]): boolean {
  */
 export function SkillEditor() {
   const tree = useSkillTree();
-  const dispatch = useSkillTreeDispatch();
+  const actions = useSkillTreeActions();
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const { getViewCenter, revealSkill } = useCanvasNavigation();
@@ -76,53 +71,50 @@ export function SkillEditor() {
   /** Adds the skill (see `placeNewSkill` for where), then selects it and moves focus to it. */
   const createSkill = ({ prerequisiteIds, ...details }: SkillFormResult) => {
     const position = placeNewSkill(tree, prerequisiteIds, getViewCenter());
-    const action = treeActions.addSkill({ ...details, position }, prerequisiteIds);
-    dispatch(action);
+    const id = actions.addSkill({ ...details, position }, prerequisiteIds);
     setDialog(null);
-    setSelectedId(action.skill.id);
-    revealSkill(action.skill.id);
+    setSelectedId(id);
+    revealSkill(id);
   };
 
   /**
-   * Saves the form's changes. Prerequisites are replaced only if they changed. Blank
-   * optional fields are written as `undefined`, so clearing a field removes it.
+   * Saves the form's changes. Blank optional fields are written as `undefined`, so
+   * clearing a field removes it.
    */
   const editSkill = (
     id: SkillId,
     { prerequisiteIds, name, description, cost }: SkillFormResult,
   ) => {
-    dispatch(treeActions.updateSkill(id, { name, description, cost }));
-    if (!sameIds(prerequisiteIds, getPrerequisiteIds(tree, id))) {
-      dispatch(treeActions.setPrerequisites(id, prerequisiteIds));
-    }
+    actions.editSkill(id, { name, description, cost }, prerequisiteIds);
     setDialog(null);
   };
 
   /**
    * A skill's main action: unlocks an available skill, and re-locks an unlocked one. If
    * re-locking would also re-lock skills that depend on it, a dialog lists them first.
-   * A locked skill can't be unlocked yet; the details panel says what it needs.
+   * A locked skill can't be unlocked yet: the user is told what it needs, and its preview
+   * stays to show it.
    */
   const activateSkill = (id: SkillId) => {
     if (!Object.hasOwn(tree.skills, id)) {
       return;
     }
     const status = getStatus(tree, id);
-    if (status === 'available') {
-      dispatch(treeActions.unlockSkill(id));
+    if (status === 'locked') {
+      actions.unlockSkill(id);
+    } else if (status === 'available') {
+      actions.unlockSkill(id);
       dismissPreview();
-    } else if (status === 'unlocked') {
-      if (getRelockCascade(tree, id).length > 1) {
-        setDialog({ type: 'relock', id });
-      } else {
-        dispatch(treeActions.relockSkill(id));
-        dismissPreview();
-      }
+    } else if (getRelockCascade(tree, id).length > 1) {
+      setDialog({ type: 'relock', id });
+    } else {
+      actions.relockSkill(id);
+      dismissPreview();
     }
   };
 
   const relockSkill = (id: SkillId) => {
-    dispatch(treeActions.relockSkill(id));
+    actions.relockSkill(id);
     setDialog(null);
     dismissPreview();
   };
@@ -138,7 +130,7 @@ export function SkillEditor() {
    */
   const deleteSkill = (id: SkillId) => {
     const neighbor = findNeighbor(tree, id);
-    dispatch(treeActions.deleteSkill(id));
+    actions.deleteSkill(id);
     setDialog(null);
     setHovered(null);
     setSelectedId(neighbor);

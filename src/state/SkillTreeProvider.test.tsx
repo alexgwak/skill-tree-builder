@@ -1,7 +1,8 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { treeActions } from '../domain/actions';
 import { TREE_KEY, saveTree } from '../domain/persistence';
+import { FeedbackProvider } from '../feedback/FeedbackProvider';
 import { buildTree } from '../test/treeBuilders';
 import { SkillTreeProvider } from './SkillTreeProvider';
 import { SAVE_DELAY_MS } from './usePersistentReducer';
@@ -13,7 +14,7 @@ function TreeProbe() {
   const dispatch = useSkillTreeDispatch();
   return (
     <>
-      <ul>
+      <ul aria-label="Skills">
         {Object.values(tree.skills).map((skill) => (
           <li key={skill.id}>
             {skill.name}: {skill.unlocked ? 'unlocked' : 'not unlocked'}
@@ -27,11 +28,17 @@ function TreeProbe() {
   );
 }
 
+/** The skills the probe lists. */
+const skillItems = () =>
+  within(screen.getByRole('list', { name: 'Skills' })).queryAllByRole('listitem');
+
 function renderProvider() {
   return render(
-    <SkillTreeProvider>
-      <TreeProbe />
-    </SkillTreeProvider>,
+    <FeedbackProvider>
+      <SkillTreeProvider>
+        <TreeProbe />
+      </SkillTreeProvider>
+    </FeedbackProvider>,
   );
 }
 
@@ -52,7 +59,7 @@ describe('SkillTreeProvider', () => {
   it('starts from the saved tree', () => {
     saveTree(buildTree({ skills: ['a', 'b'] }));
     renderProvider();
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    expect(skillItems().map((item) => item.textContent)).toEqual([
       'a: not unlocked',
       'b: not unlocked',
     ]);
@@ -66,7 +73,7 @@ describe('SkillTreeProvider', () => {
       localStorage.setItem(TREE_KEY, raw);
     }
     renderProvider();
-    expect(screen.queryAllByRole('listitem')).toEqual([]);
+    expect(skillItems()).toEqual([]);
   });
 
   it('applies actions and saves the result', () => {
@@ -84,6 +91,43 @@ describe('SkillTreeProvider', () => {
       skills: Record<string, { unlocked: boolean }>;
     };
     expect(saved.skills.a?.unlocked).toBe(true);
+  });
+
+  it('says when the saved tree could not be read', () => {
+    localStorage.setItem(TREE_KEY, '{not json');
+    renderProvider();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The saved skill tree couldn’t be read, so a new tree was started.',
+    );
+  });
+
+  it('says when the saved tree had to be repaired', () => {
+    // An edge to a skill that doesn't exist is dropped.
+    saveTree({
+      ...buildTree({ skills: ['a'] }),
+      prerequisites: [{ id: 'x', source: 'a', target: 'b' }],
+    });
+    renderProvider();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Parts of the saved skill tree were invalid and have been repaired.',
+    );
+  });
+
+  it('says when a change could not be saved', () => {
+    vi.useFakeTimers();
+    saveTree(buildTree({ skills: ['a'] }));
+    renderProvider();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage is full', 'QuotaExceededError');
+    });
+
+    act(() => {
+      screen.getByRole('button', { name: 'Unlock a' }).click();
+    });
+    advanceTimers(SAVE_DELAY_MS);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Changes couldn’t be saved: the browser’s storage is full or blocked.',
+    );
   });
 });
 

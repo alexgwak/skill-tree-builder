@@ -1,0 +1,112 @@
+@layer components {
+  /* Centered along the bottom of the screen, above the canvas but below open dialogs. */
+  .region {
+    position: fixed;
+    z-index: 10;
+    inset-block-end: var(--space-4);
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--space-4);
+    pointer-events: none;
+  }
+
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: min(100%, 28rem);
+    padding: 0;
+    list-style: none;
+  }
+
+  .toast {
+    --toast-color: var(--color-text-muted);
+
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: var(--shape-border-width) solid var(--color-border);
+    border-inline-start: 4px solid var(--toast-color);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface-raised);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+    pointer-events: auto;
+  }
+
+  .toast[data-tone='success'] {
+    --toast-color: var(--color-accent);
+  }
+
+  .toast[data-tone='warning'] {
+    --toast-color: var(--color-preview-relock);
+  }
+
+  .toast[data-tone='error'] {
+    --toast-color: var(--color-danger);
+  }
+
+  .icon {
+    flex: none;
+    margin-block-start: 0.1875rem;
+    color: var(--toast-color);
+  }
+
+  .message {
+    flex: 1;
+    font-size: 0.875rem;
+    padding-block: 0.0625rem;
+  }
+
+  .close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--shape-radius);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .close:hover {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  /* Counts down the toast's time along its bottom edge; when it ends, the toast goes. */
+  .timer {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 2px;
+    background: var(--toast-color);
+    transform-origin: left;
+    animation-name: countdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  .region:hover .timer,
+  .region:focus-within .timer {
+    animation-play-state: paused;
+  }
+
+  @keyframes countdown {
+    to {
+      transform: scaleX(0);
+    }
+  }
+
+  /* The time still runs out; only the moving bar is hidden. */
+  @media (prefers-reduced-motion: reduce) {
+    .timer {
+      opacity: 0;
+    }
+  }
+}

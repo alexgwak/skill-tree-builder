@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadTree, saveTree } from '../../domain/persistence';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
+import { FeedbackProvider } from '../../feedback/FeedbackProvider';
 import { SkillTreeProvider } from '../../state/SkillTreeProvider';
 import { SAVE_DELAY_MS } from '../../state/usePersistentReducer';
 import { buildTree } from '../../test/treeBuilders';
@@ -32,11 +33,13 @@ function renderCanvas(preview: PreviewIntent | null = null) {
   const onPreview = vi.fn();
   render(
     <ThemeProvider>
-      <SkillTreeProvider>
-        <ReactFlowProvider>
-          <CanvasWithSelection onActivate={onActivate} preview={preview} onPreview={onPreview} />
-        </ReactFlowProvider>
-      </SkillTreeProvider>
+      <FeedbackProvider>
+        <SkillTreeProvider>
+          <ReactFlowProvider>
+            <CanvasWithSelection onActivate={onActivate} preview={preview} onPreview={onPreview} />
+          </ReactFlowProvider>
+        </SkillTreeProvider>
+      </FeedbackProvider>
     </ThemeProvider>,
   );
   return { onActivate, onPreview };
