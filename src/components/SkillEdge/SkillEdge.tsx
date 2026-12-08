@@ -1,5 +1,6 @@
 import { BaseEdge, getBezierPath, type Edge, type EdgeProps } from '@xyflow/react';
 import { memo } from 'react';
+import type { EdgePreview } from '../../domain/preview';
 import styles from './SkillEdge.module.css';
 
 /** `unlocked`: the prerequisite (the edge's source) is unlocked. */
@@ -7,6 +8,8 @@ export type SkillEdgeState = 'default' | 'unlocked';
 
 export type SkillEdgeData = {
   state: SkillEdgeState;
+  /** Set while the edge is part of a consequence preview. */
+  preview?: EdgePreview | undefined;
 };
 
 export type SkillFlowEdge = Edge<SkillEdgeData, 'skill'>;
@@ -40,6 +43,7 @@ function SkillEdgeView({
       markerEnd={markerEnd}
       className={styles.edge}
       data-state={data?.state ?? 'default'}
+      data-preview={data?.preview}
     />
   );
 }

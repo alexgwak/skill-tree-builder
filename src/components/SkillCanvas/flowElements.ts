@@ -1,4 +1,5 @@
 import { MarkerType } from '@xyflow/react';
+import type { EdgePreview, Preview } from '../../domain/preview';
 import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
 import type { SkillEdgeState, SkillFlowEdge } from '../SkillEdge/SkillEdge';
 import type { SkillFlowNode } from '../SkillNode/SkillNode';
@@ -20,12 +21,14 @@ export interface ViewState {
    */
   sizes: Record<SkillId, NodeSize>;
   selectedId: SkillId | null;
+  /** What the action the user is about to take would change. */
+  preview: Preview;
 }
 
 /** The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them. */
 export function toFlowNodes(
   tree: TreeState,
-  { statuses, sizes, selectedId }: ViewState,
+  { statuses, sizes, selectedId, preview }: ViewState,
 ): SkillFlowNode[] {
   return Object.values(tree.skills).map((skill) => {
     const status = statuses[skill.id] ?? 'locked';
@@ -33,7 +36,7 @@ export function toFlowNodes(
       id: skill.id,
       type: 'skill',
       position: skill.position,
-      data: { name: skill.name, status },
+      data: { name: skill.name, status, preview: preview.nodes[skill.id] },
       ariaLabel: `${skill.name}, ${STATUS_LABELS[status]}`,
       measured: sizes[skill.id],
       selected: skill.id === selectedId,
@@ -41,27 +44,32 @@ export function toFlowNodes(
   });
 }
 
+/** The arrowhead color for each way an edge can look. */
+export type ArrowColors = Record<SkillEdgeState | EdgePreview, string>;
+
 /**
  * The tree's prerequisites as React Flow edges, pointing from prerequisite to dependent.
  *
  * Arrowheads are drawn by React Flow outside the edge, so they can't follow the edge's
- * stylesheet; `arrowColors` gives them the matching color for each edge state.
+ * stylesheet; `arrowColors` gives them the matching color. A preview wins over the state.
  */
 export function toFlowEdges(
   tree: TreeState,
-  arrowColors: Record<SkillEdgeState, string>,
+  arrowColors: ArrowColors,
+  preview: Preview,
 ): SkillFlowEdge[] {
   return tree.prerequisites.map((prerequisite) => {
     const state: SkillEdgeState = tree.skills[prerequisite.source]?.unlocked
       ? 'unlocked'
       : 'default';
+    const edgePreview = preview.edges[prerequisite.id];
     return {
       id: prerequisite.id,
       type: 'skill',
       source: prerequisite.source,
       target: prerequisite.target,
-      data: { state },
-      markerEnd: { type: MarkerType.ArrowClosed, color: arrowColors[state] },
+      data: { state, preview: edgePreview },
+      markerEnd: { type: MarkerType.ArrowClosed, color: arrowColors[edgePreview ?? state] },
       // Edges are edited through the skills they connect, not selected on the canvas.
       selectable: false,
       focusable: false,

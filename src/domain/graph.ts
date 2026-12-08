@@ -191,6 +191,19 @@ export function getRelockCascade(tree: TreeState, id: SkillId): SkillId[] {
   return [id, ...unlockedDescendants];
 }
 
+/**
+ * Skills that unlocking `id` would make available: its dependents whose other
+ * prerequisites are all unlocked already. Empty if the skill is not available.
+ */
+export function getNewlyAvailable(tree: TreeState, id: SkillId): SkillId[] {
+  if (!Object.hasOwn(tree.skills, id) || getStatus(tree, id) !== 'available') {
+    return [];
+  }
+  return getDependentIds(tree, id).filter((dependentId) =>
+    getMissingPrerequisites(tree, dependentId).every((missingId) => missingId === id),
+  );
+}
+
 /** A skill whose status differs between two trees. `null` means it doesn't exist there. */
 export interface StatusChange {
   id: SkillId;

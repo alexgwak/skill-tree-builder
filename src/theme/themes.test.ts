@@ -43,6 +43,11 @@ const requirements: [foreground: ColorName, backgrounds: ColorName[], minimum: n
   ['edgeDimmed', ['canvas'], NON_TEXT],
   ['previewRelock', ['canvas'], NON_TEXT],
   ['previewRemove', ['canvas'], NON_TEXT],
+
+  // Preview badges: the icon on its round background
+  ['previewRelock', ['surfaceRaised'], NON_TEXT],
+  ['previewRemove', ['surfaceRaised'], NON_TEXT],
+  ['edgeHighlight', ['surfaceRaised'], NON_TEXT],
 ];
 
 const cases = themeNames.flatMap((theme) =>

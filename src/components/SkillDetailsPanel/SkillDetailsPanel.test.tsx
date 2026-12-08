@@ -22,6 +22,7 @@ const tree: TreeState = {
 function renderPanel(selectedId: SkillId | null) {
   const onSelectSkill = vi.fn();
   const onActivate = vi.fn();
+  const onPreview = vi.fn();
   const onEdit = vi.fn();
   const onDelete = vi.fn();
   render(
@@ -30,11 +31,12 @@ function renderPanel(selectedId: SkillId | null) {
       selectedId={selectedId}
       onSelectSkill={onSelectSkill}
       onActivate={onActivate}
+      onPreview={onPreview}
       onEdit={onEdit}
       onDelete={onDelete}
     />,
   );
-  return { onSelectSkill, onActivate, onEdit, onDelete, user: userEvent.setup() };
+  return { onSelectSkill, onActivate, onPreview, onEdit, onDelete, user: userEvent.setup() };
 }
 
 describe('SkillDetailsPanel', () => {
@@ -97,5 +99,22 @@ describe('SkillDetailsPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledWith('b');
+  });
+
+  it('asks to preview what a button would do while the pointer or focus is on it', async () => {
+    const { onPreview, user } = renderPanel('b');
+    const unlock = screen.getByRole('button', { name: 'Unlock' });
+    const remove = screen.getByRole('button', { name: 'Delete' });
+
+    await user.hover(unlock);
+    expect(onPreview).toHaveBeenLastCalledWith('hover', { type: 'activate', id: 'b' });
+    await user.hover(remove);
+    expect(onPreview).toHaveBeenCalledWith('hover', null);
+    expect(onPreview).toHaveBeenLastCalledWith('hover', { type: 'delete', id: 'b' });
+
+    remove.focus();
+    expect(onPreview).toHaveBeenLastCalledWith('focus', { type: 'delete', id: 'b' });
+    remove.blur();
+    expect(onPreview).toHaveBeenLastCalledWith('focus', null);
   });
 });
