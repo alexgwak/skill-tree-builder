@@ -28,9 +28,10 @@ function findNodeElement(id: SkillId): HTMLElement | undefined {
  * - `revealSkill(id)`: pans the view to a skill and moves keyboard focus to it. A node
  *   that was just added isn't shown until React Flow has measured it, so this waits for it
  *   for a few frames.
+ * - `fitSkills(ids)`: pans and zooms so the given skills fill the view, never past 100%.
  */
 export function useCanvasNavigation() {
-  const { screenToFlowPosition, setCenter, getZoom, getInternalNode } = useReactFlow();
+  const { screenToFlowPosition, setCenter, getZoom, getInternalNode, fitView } = useReactFlow();
   const store = useStoreApi();
 
   const getViewCenter = useCallback((): Position => {
@@ -74,5 +75,18 @@ export function useCanvasNavigation() {
     [getInternalNode, setCenter, getZoom],
   );
 
-  return { getViewCenter, revealSkill };
+  const fitSkills = useCallback(
+    (ids: SkillId[]) => {
+      if (ids.length > 0) {
+        void fitView({
+          nodes: ids.map((id) => ({ id })),
+          maxZoom: 1,
+          duration: prefersReducedMotion() ? 0 : PAN_DURATION_MS,
+        });
+      }
+    },
+    [fitView],
+  );
+
+  return { getViewCenter, revealSkill, fitSkills };
 }

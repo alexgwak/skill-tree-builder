@@ -24,6 +24,7 @@ function CanvasWithSelection(props: HarnessProps) {
       selectedId={selectedId}
       onSelectedIdChange={setSelectedId}
       onDeleteRequest={() => {}}
+      showMatchesOnly={false}
       {...props}
     />
   );

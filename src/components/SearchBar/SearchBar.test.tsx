@@ -4,13 +4,21 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SearchBar } from './SearchBar';
 
-/** The search bar with its text held in state, counting matches of "a" in a fixed list. */
+/** The search bar with its state held as the editor holds it, counting matches in a list. */
 function SearchHarness({ onSubmit = () => {} }: { onSubmit?: () => void }) {
   const [query, setQuery] = useState('');
+  const [showMatchesOnly, setShowMatchesOnly] = useState(false);
   const names = ['a', 'ab', 'b'];
   const matchCount = query === '' ? null : names.filter((name) => name.includes(query)).length;
   return (
-    <SearchBar query={query} onQueryChange={setQuery} matchCount={matchCount} onSubmit={onSubmit} />
+    <SearchBar
+      query={query}
+      onQueryChange={setQuery}
+      matchCount={matchCount}
+      onSubmit={onSubmit}
+      showMatchesOnly={showMatchesOnly}
+      onShowMatchesOnlyChange={setShowMatchesOnly}
+    />
   );
 }
 
@@ -58,5 +66,16 @@ describe('SearchBar', () => {
     expect(field).toHaveValue('');
     expect(field).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
+  });
+
+  it('offers to show matches only while searching', async () => {
+    const user = userEvent.setup();
+    render(<SearchHarness />);
+    expect(screen.queryByRole('checkbox', { name: 'Show matches only' })).toBeNull();
+
+    await user.type(screen.getByRole('searchbox'), 'a');
+    const filter = screen.getByRole('checkbox', { name: 'Show matches only' });
+    await user.click(filter);
+    expect(filter).toBeChecked();
   });
 });

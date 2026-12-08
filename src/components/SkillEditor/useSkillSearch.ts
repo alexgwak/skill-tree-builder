@@ -13,15 +13,19 @@ export interface SkillSearch {
   result: SearchResult | null;
   /** The first match for the text typed so far, for Enter to go to. */
   firstMatch: () => SkillId | undefined;
+  /** Hide every skill that isn't a match or on a match's path. */
+  showMatchesOnly: boolean;
+  setShowMatchesOnly: (show: boolean) => void;
 }
 
 /**
- * The search: its text, which isn't saved, and what it finds. The result follows the text
+ * The search: its text and filter, which aren't saved, and what it finds. The result follows the text
  * through `useDeferredValue`, so a large tree never slows typing down. Screen readers hear
  * the match count once typing pauses, rather than after every key.
  */
 export function useSkillSearch(tree: TreeState): SkillSearch {
   const [query, setQuery] = useState('');
+  const [showMatchesOnly, setShowMatchesOnly] = useState(false);
   const deferredQuery = useDeferredValue(query);
   const result = useMemo(() => searchSkills(tree, deferredQuery), [tree, deferredQuery]);
   const report = useFeedback();
@@ -50,5 +54,7 @@ export function useSkillSearch(tree: TreeState): SkillSearch {
     setQuery,
     result,
     firstMatch: () => searchSkills(tree, query)?.matches[0],
+    showMatchesOnly,
+    setShowMatchesOnly,
   };
 }
