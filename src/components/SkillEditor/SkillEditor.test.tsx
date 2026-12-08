@@ -399,4 +399,21 @@ describe('searching', () => {
     expect(field).toHaveValue('');
     await waitFor(() => expect(searchState('d')).toBeNull());
   });
+
+  it('shows only the matches and their paths when asked', async () => {
+    saveTree(searchTree());
+    const { user } = renderApp();
+    await screen.findByRole('group', { name: 'a, Available' });
+    await user.type(screen.getByRole('searchbox'), 'b');
+    await user.click(await screen.findByRole('checkbox', { name: 'Show matches only' }));
+
+    await waitFor(() => expect(screen.queryByRole('group', { name: /^c,/ })).toBeNull());
+    expect(screen.queryByRole('group', { name: /^d,/ })).toBeNull();
+    expect(screen.getByRole('group', { name: 'a, Available' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'b, Locked' })).toBeInTheDocument();
+
+    // Clearing the search shows every skill again.
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(await screen.findByRole('group', { name: /^d,/ })).toBeInTheDocument();
+  });
 });

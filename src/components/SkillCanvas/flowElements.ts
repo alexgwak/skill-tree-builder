@@ -32,12 +32,23 @@ export interface ViewState {
   effects: ActiveEffects;
   /** The search's result, or `null` when there is no search. */
   search: SearchResult | null;
+  /** Hide the skills the search fades out. */
+  showMatchesOnly: boolean;
 }
 
 /** The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them. */
 export function toFlowNodes(
   tree: TreeState,
-  { statuses, sizes, selectedId, preview, describedBy, effects, search }: ViewState,
+  {
+    statuses,
+    sizes,
+    selectedId,
+    preview,
+    describedBy,
+    effects,
+    search,
+    showMatchesOnly,
+  }: ViewState,
 ): SkillFlowNode[] {
   return Object.values(tree.skills).map((skill) => {
     const status = statuses[skill.id] ?? 'locked';
@@ -65,6 +76,7 @@ export function toFlowNodes(
       },
       measured: sizes[skill.id],
       selected: skill.id === selectedId,
+      hidden: showMatchesOnly && search?.skills[skill.id] === 'dimmed',
     };
   });
 }
@@ -90,6 +102,8 @@ export interface EdgeViewState {
   preview: Preview;
   effects: ActiveEffects;
   search: SearchResult | null;
+  /** Hide the edges the search fades out. */
+  showMatchesOnly: boolean;
 }
 
 /**
@@ -99,7 +113,7 @@ export interface EdgeViewState {
  */
 export function toFlowEdges(
   tree: TreeState,
-  { arrowColors, preview, effects, search }: EdgeViewState,
+  { arrowColors, preview, effects, search, showMatchesOnly }: EdgeViewState,
 ): SkillFlowEdge[] {
   return tree.prerequisites.map((prerequisite) => {
     const state: SkillEdgeState = tree.skills[prerequisite.source]?.unlocked
@@ -122,6 +136,7 @@ export function toFlowEdges(
         type: MarkerType.ArrowClosed,
         color: arrowColors[edgePreview ?? edgeSearch ?? state],
       },
+      hidden: showMatchesOnly && edgeSearch === 'dimmed',
       // Edges are edited through the skills they connect, not selected on the canvas.
       selectable: false,
       focusable: false,

@@ -57,4 +57,13 @@
     font-size: 0.875rem;
     white-space: nowrap;
   }
+
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 1.5rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
 }

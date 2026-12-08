@@ -99,6 +99,8 @@ export interface SkillCanvasProps {
   onDeleteRequest: (id: SkillId) => void;
   /** The search's result, or `null` when there is no search. */
   search: SearchResult | null;
+  /** Hide the skills and edges the search fades out. */
+  showMatchesOnly: boolean;
 }
 
 /**
@@ -118,6 +120,7 @@ export function SkillCanvas({
   onPreview,
   onDeleteRequest,
   search,
+  showMatchesOnly,
 }: SkillCanvasProps) {
   const tree = useSkillTree();
   const actions = useSkillTreeActions();
@@ -150,6 +153,7 @@ export function SkillCanvas({
             : `${descriptionId}-${id} ${instructionsId}`,
         effects,
         search,
+        showMatchesOnly,
       }),
     [
       tree,
@@ -162,6 +166,7 @@ export function SkillCanvas({
       matchNoteId,
       effects,
       search,
+      showMatchesOnly,
     ],
   );
   const descriptions = useMemo(
@@ -184,8 +189,8 @@ export function SkillCanvas({
     [color],
   );
   const edges = useMemo(
-    () => toFlowEdges(tree, { arrowColors, preview: previewed, effects, search }),
-    [tree, arrowColors, previewed, effects, search],
+    () => toFlowEdges(tree, { arrowColors, preview: previewed, effects, search, showMatchesOnly }),
+    [tree, arrowColors, previewed, effects, search, showMatchesOnly],
   );
 
   const onNodesChange = useCallback(

@@ -9,6 +9,8 @@ export interface SearchBarProps {
   matchCount: number | null;
   /** Enter: go to the first match. */
   onSubmit: () => void;
+  showMatchesOnly: boolean;
+  onShowMatchesOnlyChange: (show: boolean) => void;
 }
 
 const describeCount = (count: number) =>
@@ -17,9 +19,17 @@ const describeCount = (count: number) =>
 /**
  * Searches skills by name. Enter goes to the first match, and Escape or the clear button
  * clears the search. The match count shows next to the field; screen readers hear it
- * once typing pauses (see `useSkillSearch`).
+ * once typing pauses (see `useSkillSearch`). While searching, "Show matches only" hides
+ * everything else.
  */
-export function SearchBar({ query, onQueryChange, matchCount, onSubmit }: SearchBarProps) {
+export function SearchBar({
+  query,
+  onQueryChange,
+  matchCount,
+  onSubmit,
+  showMatchesOnly,
+  onShowMatchesOnlyChange,
+}: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const countId = useId();
 
@@ -62,9 +72,19 @@ export function SearchBar({ query, onQueryChange, matchCount, onSubmit }: Search
         )}
       </div>
       {matchCount !== null && (
-        <span id={countId} className={styles.count}>
-          {describeCount(matchCount)}
-        </span>
+        <>
+          <span id={countId} className={styles.count}>
+            {describeCount(matchCount)}
+          </span>
+          <label className={styles.filter}>
+            <input
+              type="checkbox"
+              checked={showMatchesOnly}
+              onChange={(event) => onShowMatchesOnlyChange(event.target.checked)}
+            />
+            Show matches only
+          </label>
+        </>
       )}
     </div>
   );

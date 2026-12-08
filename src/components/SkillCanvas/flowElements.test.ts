@@ -25,6 +25,7 @@ const view = {
   describedBy: (id: string) => `about-${id}`,
   effects: NO_ACTIVE_EFFECTS,
   search: null,
+  showMatchesOnly: false,
 };
 
 describe('toFlowNodes', () => {
@@ -86,6 +87,18 @@ describe('toFlowNodes', () => {
     expect(nodes.map((node) => node.data.search)).toEqual(['path', 'match', 'dimmed']);
   });
 
+  it('hides the skills a search fades out, only when showing matches only', () => {
+    const search = searchSkills(tree, 'b');
+    expect(toFlowNodes(tree, { ...view, search }).map((node) => node.hidden)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(
+      toFlowNodes(tree, { ...view, search, showMatchesOnly: true }).map((node) => node.hidden),
+    ).toEqual([false, false, true]);
+  });
+
   it('puts back measured sizes and selection', () => {
     const [a, b] = toFlowNodes(tree, view);
     expect(a?.measured).toEqual({ width: 120, height: 40 });
@@ -109,6 +122,7 @@ describe('toFlowEdges', () => {
     preview: { nodes: {}, edges: {} },
     effects: NO_ACTIVE_EFFECTS,
     search: null,
+    showMatchesOnly: false,
   };
 
   it('turns each prerequisite into a skill edge from prerequisite to dependent', () => {
@@ -158,6 +172,13 @@ describe('toFlowEdges', () => {
     expect(ab?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#555555' });
     expect(bc?.data?.search).toBe('dimmed');
     expect(bc?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#666666' });
+  });
+
+  it('hides the edges a search fades out, only when showing matches only', () => {
+    const search = searchSkills(tree, 'b');
+    expect(
+      toFlowEdges(tree, { ...edgeView, search, showMatchesOnly: true }).map((edge) => edge.hidden),
+    ).toEqual([false, true]);
   });
 
   it('lets a preview win over the search', () => {

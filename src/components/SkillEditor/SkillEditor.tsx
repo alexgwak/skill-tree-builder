@@ -46,7 +46,7 @@ export function SkillEditor() {
   const actions = useSkillTreeActions();
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
-  const { getViewCenter, revealSkill } = useCanvasNavigation();
+  const { getViewCenter, revealSkill, fitSkills } = useCanvasNavigation();
   const addSkillRef = useRef<HTMLButtonElement>(null);
   const search = useSkillSearch(tree);
 
@@ -128,6 +128,15 @@ export function SkillEditor() {
     revealSkill(id);
   };
 
+  /** Turning on "Show matches only" also fits the view to what is left. */
+  const setShowMatchesOnly = (show: boolean) => {
+    search.setShowMatchesOnly(show);
+    if (show && search.result) {
+      const { skills } = search.result;
+      fitSkills(Object.keys(skills).filter((id) => skills[id] !== 'dimmed'));
+    }
+  };
+
   /** Enter in the search field: selects the first match and moves focus to it. */
   const goToFirstMatch = () => {
     const id = search.firstMatch();
@@ -183,6 +192,8 @@ export function SkillEditor() {
             onQueryChange={search.setQuery}
             matchCount={search.result?.matches.length ?? null}
             onSubmit={goToFirstMatch}
+            showMatchesOnly={search.showMatchesOnly}
+            onShowMatchesOnlyChange={setShowMatchesOnly}
           />
         }
       />
@@ -195,6 +206,7 @@ export function SkillEditor() {
           onPreview={requestPreview}
           onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
           search={search.result}
+          showMatchesOnly={search.showMatchesOnly}
         />
       </main>
       <SkillDetailsPanel
