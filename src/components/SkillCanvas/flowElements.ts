@@ -23,12 +23,14 @@ export interface ViewState {
   selectedId: SkillId | null;
   /** What the action the user is about to take would change. */
   preview: Preview;
+  /** Ids of the elements that describe a skill to screen readers. */
+  describedBy: (id: SkillId) => string;
 }
 
 /** The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them. */
 export function toFlowNodes(
   tree: TreeState,
-  { statuses, sizes, selectedId, preview }: ViewState,
+  { statuses, sizes, selectedId, preview, describedBy }: ViewState,
 ): SkillFlowNode[] {
   return Object.values(tree.skills).map((skill) => {
     const status = statuses[skill.id] ?? 'locked';
@@ -38,6 +40,11 @@ export function toFlowNodes(
       position: skill.position,
       data: { name: skill.name, status, preview: preview.nodes[skill.id] },
       ariaLabel: `${skill.name}, ${STATUS_LABELS[status]}`,
+      // Replaces React Flow's own description, which talks about selecting nodes.
+      domAttributes: {
+        'aria-roledescription': 'skill',
+        'aria-describedby': describedBy(skill.id),
+      },
       measured: sizes[skill.id],
       selected: skill.id === selectedId,
     };

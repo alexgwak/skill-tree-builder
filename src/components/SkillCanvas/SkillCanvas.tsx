@@ -11,6 +11,7 @@ import {
 } from '@xyflow/react';
 import {
   useCallback,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -29,6 +30,7 @@ import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
 import { useTheme } from '../../theme/useTheme';
 import { SkillEdge } from '../SkillEdge/SkillEdge';
 import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
+import { describeSkill } from './describeSkill';
 import { toFlowEdges, toFlowNodes, type NodeSize } from './flowElements';
 import styles from './SkillCanvas.module.css';
 import './reactFlow.css';
@@ -116,6 +118,8 @@ export function SkillCanvas({
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
   const pressRef = useRef<Press | null>(null);
+  const descriptionId = useId();
+  const instructionsId = `${descriptionId}-instructions`;
 
   // While a prerequisite is dragged onto a skill, its consequences show straight away.
   const connecting = useConnection(selectConnection);
@@ -126,8 +130,23 @@ export function SkillCanvas({
 
   const statuses = useMemo(() => getStatuses(tree), [tree]);
   const nodes = useMemo(
-    () => toFlowNodes(tree, { statuses, sizes, selectedId, preview: previewed }),
-    [tree, statuses, sizes, selectedId, previewed],
+    () =>
+      toFlowNodes(tree, {
+        statuses,
+        sizes,
+        selectedId,
+        preview: previewed,
+        describedBy: (id) => `${descriptionId}-${id} ${instructionsId}`,
+      }),
+    [tree, statuses, sizes, selectedId, previewed, descriptionId, instructionsId],
+  );
+  const descriptions = useMemo(
+    () =>
+      Object.keys(tree.skills).map((id) => ({
+        id,
+        text: describeSkill(tree, id, statuses[id] ?? 'locked'),
+      })),
+    [tree, statuses],
   );
   const arrowColors = useMemo(
     () => ({
@@ -264,6 +283,17 @@ export function SkillCanvas({
         <Background />
         <Controls showInteractive={false} />
       </ReactFlow>
+      {/* Read by screen readers through each skill's aria-describedby; never shown. */}
+      <div hidden>
+        <p id={instructionsId}>
+          Enter or Space unlocks or re-locks the skill. Arrow keys move it, and Delete removes it.
+        </p>
+        {descriptions.map(({ id, text }) => (
+          <p key={id} id={`${descriptionId}-${id}`}>
+            {text}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
