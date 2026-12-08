@@ -1,18 +1,29 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FeedbackProvider } from '../../feedback/FeedbackProvider';
+import type { FeedbackService } from '../../feedback/feedbackService';
+import { loadFeedbackSettings } from '../../feedback/feedbackSettings';
 import { loadThemePreference } from '../../theme/themePreference';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { SettingsMenu } from './SettingsMenu';
 
-function renderMenu() {
+/** The settings menu, with a stand-in for the sound and haptics service. */
+function renderMenu({ canVibrate = false } = {}) {
   const user = userEvent.setup();
+  const service: FeedbackService = { canVibrate, configure: vi.fn(), play: vi.fn() };
   render(
     <ThemeProvider>
-      <SettingsMenu />
+      <FeedbackProvider service={service}>
+        <SettingsMenu />
+      </FeedbackProvider>
     </ThemeProvider>,
   );
-  return { user };
+  return { user, service };
+}
+
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
 }
 
 afterEach(() => {
@@ -46,5 +57,44 @@ describe('SettingsMenu', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(settings).toHaveFocus();
+  });
+
+  it('starts with sound off, and its volume unavailable', async () => {
+    const { user } = renderMenu();
+    await openSettings(user);
+
+    expect(screen.getByRole('checkbox', { name: 'Play sounds' })).not.toBeChecked();
+    expect(screen.getByRole('slider', { name: 'Volume' })).toBeDisabled();
+  });
+
+  it('turns sound on with a sample of it, and saves the volume', async () => {
+    const { user, service } = renderMenu();
+    await openSettings(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Play sounds' }));
+
+    expect(service.play).toHaveBeenCalledWith('unlock');
+    const volume = screen.getByRole('slider', { name: 'Volume' });
+    fireEvent.change(volume, { target: { value: '80' } });
+
+    expect(volume).toHaveAttribute('aria-valuetext', '80%');
+    expect(loadFeedbackSettings()).toEqual({ sound: true, volume: 0.8, haptics: false });
+    expect(service.configure).toHaveBeenLastCalledWith({
+      sound: true,
+      volume: 0.8,
+      haptics: false,
+    });
+  });
+
+  it('offers vibration only where the device can vibrate', async () => {
+    const { user } = renderMenu({ canVibrate: true });
+    await openSettings(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Vibrate' }));
+    expect(loadFeedbackSettings().haptics).toBe(true);
+  });
+
+  it('hides vibration where the device can’t vibrate', async () => {
+    const { user } = renderMenu();
+    await openSettings(user);
+    expect(screen.queryByRole('checkbox', { name: 'Vibrate' })).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from './ThemeProvider';
-import { SETTINGS_KEY } from './themePreference';
+import { SETTINGS_KEY } from '../settings/settingsStorage';
 import { themes } from './themes';
 import { useTheme } from './useTheme';
 
