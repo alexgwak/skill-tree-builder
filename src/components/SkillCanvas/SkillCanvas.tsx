@@ -26,6 +26,7 @@ import {
 import { getStatuses, validateConnection } from '../../domain/graph';
 import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
+import { useActiveEffects } from '../../feedback/useFeedback';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { useTheme } from '../../theme/useTheme';
@@ -116,6 +117,7 @@ export function SkillCanvas({
 }: SkillCanvasProps) {
   const tree = useSkillTree();
   const actions = useSkillTreeActions();
+  const effects = useActiveEffects();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
   const pressRef = useRef<Press | null>(null);
@@ -138,8 +140,9 @@ export function SkillCanvas({
         selectedId,
         preview: previewed,
         describedBy: (id) => `${descriptionId}-${id} ${instructionsId}`,
+        effects,
       }),
-    [tree, statuses, sizes, selectedId, previewed, descriptionId, instructionsId],
+    [tree, statuses, sizes, selectedId, previewed, descriptionId, instructionsId, effects],
   );
   const descriptions = useMemo(
     () =>
@@ -160,8 +163,8 @@ export function SkillCanvas({
     [color],
   );
   const edges = useMemo(
-    () => toFlowEdges(tree, arrowColors, previewed),
-    [tree, arrowColors, previewed],
+    () => toFlowEdges(tree, arrowColors, previewed, effects),
+    [tree, arrowColors, previewed, effects],
   );
 
   const onNodesChange = useCallback(

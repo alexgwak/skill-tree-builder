@@ -22,6 +22,12 @@
     font-size: 0.875rem;
     line-height: 1.3;
     box-shadow: var(--node-selected-ring), var(--node-preview-ring);
+    transition: scale var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  /* Pressing a skill pushes it in slightly. */
+  .node:active {
+    scale: 0.97;
   }
 
   .node[data-status='locked'] {
@@ -99,5 +105,151 @@
     block-size: 0.625rem;
     border: var(--shape-border-width) solid var(--node-border);
     background: var(--node-bg);
+    transition: scale var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  /* Handles grow as the pointer nears them, and more while a connection can end there. */
+  .node:hover .handle {
+    scale: 1.4;
+  }
+
+  .handle:hover,
+  .handle:global(.connectingto) {
+    scale: 1.8;
+  }
+
+  /*
+   * Effects: short animations after something happened to the skill (see NodeEffect).
+   * Every one is also announced, so nothing is shown by motion alone. Distances scale
+   * with the theme's feedback intensity, and `--effect-delay` staggers them along a chain.
+   */
+  .node[data-effect='unlocked'] {
+    animation: pop var(--motion-duration-base) var(--motion-ease-out);
+  }
+
+  .node[data-effect='unlocked'] .icon {
+    animation: grow-in var(--motion-duration-base) var(--motion-ease-out);
+  }
+
+  /* Lights up just after the pulse from the unlocked skill reaches it. */
+  .node[data-effect='available'] {
+    animation: light-up 600ms ease-out var(--motion-duration-base);
+  }
+
+  /* Starts in the unlocked colors and drains to its own, after the skills before it. */
+  .node[data-effect='relocked'] {
+    animation: drain var(--motion-duration-base) ease-in var(--effect-delay) backwards;
+  }
+
+  .node[data-effect='created'] {
+    animation: grow-in var(--motion-duration-base) var(--motion-ease-out);
+  }
+
+  .node[data-effect='rejected'] {
+    animation: hit 90ms steps(1, end);
+  }
+
+  /* Anticipation: an available skill pulses gently twice when it becomes available. */
+  .node[data-status='available']::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid var(--node-border);
+    border-radius: calc(var(--shape-radius) + 5px);
+    opacity: 0;
+    pointer-events: none;
+    animation: breathe 2s ease-in-out 2;
+  }
+
+  @keyframes pop {
+    50% {
+      scale: calc(1 + 0.08 * var(--motion-feedback-intensity));
+    }
+  }
+
+  @keyframes grow-in {
+    from {
+      scale: calc(1 - 0.6 * var(--motion-feedback-intensity));
+      opacity: 0;
+    }
+  }
+
+  @keyframes light-up {
+    from {
+      box-shadow:
+        0 0 0 3px var(--color-canvas),
+        0 0 0 calc(3px + 5px * var(--motion-feedback-intensity)) var(--node-border);
+    }
+  }
+
+  @keyframes drain {
+    from {
+      border-color: var(--color-node-unlocked-border);
+      background: var(--color-node-unlocked-bg);
+      color: var(--color-node-unlocked-text);
+    }
+  }
+
+  /*
+   * A hit: the skill jolts aside and snaps back in a few hard jumps, like a sprite taking
+   * a hit in a retro game. steps() holds each frame instead of easing between them.
+   */
+  @keyframes hit {
+    0% {
+      translate: calc(-3px * var(--motion-feedback-intensity));
+    }
+
+    33% {
+      translate: calc(2px * var(--motion-feedback-intensity));
+    }
+
+    66%,
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: calc(0.6 * var(--motion-feedback-intensity));
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0.4;
+    }
+  }
+
+  /* A refused skill, without moving: a ring in the danger color that fades. */
+  @keyframes flag {
+    from,
+    50% {
+      box-shadow:
+        0 0 0 3px var(--color-canvas),
+        0 0 0 5px var(--color-danger);
+    }
+  }
+
+  /* Reduced motion keeps the information and drops the movement. */
+  @media (prefers-reduced-motion: reduce) {
+    .node,
+    .handle {
+      transition: none;
+    }
+
+    .node[data-effect='unlocked'],
+    .node[data-effect='created'] {
+      animation: fade-in var(--motion-duration-base) ease-out;
+    }
+
+    .node[data-effect='unlocked'] .icon,
+    .node[data-status='available']::after {
+      animation: none;
+    }
+
+    .node[data-effect='rejected'] {
+      animation: flag 600ms ease-out;
+    }
   }
 }

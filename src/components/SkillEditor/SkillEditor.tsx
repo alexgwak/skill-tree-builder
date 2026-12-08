@@ -142,6 +142,12 @@ export function SkillEditor() {
     }
   };
 
+  const skills = Object.values(tree.skills);
+  const progress = {
+    unlocked: skills.filter((skill) => skill.unlocked).length,
+    total: skills.length,
+  };
+
   const editedSkill = dialog?.type === 'edit' ? tree.skills[dialog.id] : undefined;
   const deletedSkill = dialog?.type === 'delete' ? tree.skills[dialog.id] : undefined;
   const relockedSkill = dialog?.type === 'relock' ? tree.skills[dialog.id] : undefined;
@@ -155,7 +161,11 @@ export function SkillEditor() {
 
   return (
     <div className={styles.editor}>
-      <Toolbar onAddSkill={() => setDialog({ type: 'create' })} addSkillRef={addSkillRef} />
+      <Toolbar
+        onAddSkill={() => setDialog({ type: 'create' })}
+        addSkillRef={addSkillRef}
+        progress={progress}
+      />
       <main className={styles.main}>
         <SkillCanvas
           selectedId={selectedId}
