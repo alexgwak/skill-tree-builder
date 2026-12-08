@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
+import { SettingsMenu } from '../SettingsMenu/SettingsMenu';
 import styles from './Toolbar.module.css';
 
 interface ToolbarProps {
@@ -34,6 +35,7 @@ export function Toolbar({ onAddSkill, addSkillRef, progress }: ToolbarProps) {
           <Icon name="plus" />
           Add skill
         </Button>
+        <SettingsMenu />
       </div>
     </header>
   );

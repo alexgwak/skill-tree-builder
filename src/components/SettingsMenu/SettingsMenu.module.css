@@ -1,0 +1,29 @@
+@layer components {
+  .sections {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .group {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .legend {
+    margin-block-end: var(--space-1);
+    padding: 0;
+    font-weight: 600;
+  }
+
+  /* At least 24px tall, so each choice is easy to hit. */
+  .option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 1.75rem;
+  }
+}
