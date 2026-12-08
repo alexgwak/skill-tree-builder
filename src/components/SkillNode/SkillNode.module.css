@@ -125,6 +125,41 @@
     transition: scale var(--motion-duration-fast) var(--motion-ease-out);
   }
 
+  /*
+   * A bigger, invisible area to press around each small handle: at least 24px, and 44px on
+   * touch screens. It reaches mostly away from the skill, so pressing near a skill's edge
+   * still presses the skill, not the handle.
+   */
+  .handle::before {
+    --hit-size: 1.5rem;
+    --hit-inside: 0.5rem;
+
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(50% - var(--hit-size) / 2);
+    inline-size: var(--hit-size);
+    block-size: var(--hit-size);
+  }
+
+  .handle:global(.react-flow__handle-top)::before {
+    inset-block-end: calc(50% - var(--hit-inside));
+  }
+
+  .handle:global(.react-flow__handle-bottom)::before {
+    inset-block-start: calc(50% - var(--hit-inside));
+  }
+
+  @media (pointer: coarse) {
+    .handle {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    .handle::before {
+      --hit-size: 2.75rem;
+    }
+  }
+
   /* Handles grow as the pointer nears them, and more while a connection can end there. */
   .node:hover .handle {
     scale: 1.4;

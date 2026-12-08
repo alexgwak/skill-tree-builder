@@ -78,4 +78,15 @@
     color: var(--color-text-muted);
     font-size: 0.875rem;
   }
+
+  /* Touch screens: fields and choices at least 44px tall. */
+  @media (pointer: coarse) {
+    .input {
+      min-block-size: 2.75rem;
+    }
+
+    .option {
+      min-block-size: 2.75rem;
+    }
+  }
 }

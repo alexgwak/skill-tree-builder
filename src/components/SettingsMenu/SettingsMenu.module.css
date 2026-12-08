@@ -49,4 +49,12 @@
     color: var(--color-text-muted);
     font-size: 0.875rem;
   }
+
+  /* Touch screens: each choice at least 44px tall. */
+  @media (pointer: coarse) {
+    .option,
+    .volume {
+      min-block-size: 2.75rem;
+    }
+  }
 }
