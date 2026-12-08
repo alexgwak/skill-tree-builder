@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import {
   getDependentIds,
   getMissingPrerequisites,
@@ -30,6 +30,10 @@ interface SkillDetailsPanelProps {
 /**
  * Everything about the selected skill, and the actions for it. Related skills are buttons,
  * so the tree can be explored from here with the keyboard alone.
+ *
+ * On small screens the panel is a sheet along the bottom of the screen, which can be
+ * collapsed to its heading to give the canvas more room. Selecting another skill opens it
+ * again. On larger screens there is room for both, so it can't be collapsed.
  */
 export function SkillDetailsPanel({
   tree,
@@ -41,6 +45,9 @@ export function SkillDetailsPanel({
   onDelete,
 }: SkillDetailsPanelProps) {
   const headingId = useId();
+  const bodyId = useId();
+  // The skill the sheet was collapsed on, so selecting another one opens it again.
+  const [collapsedId, setCollapsedId] = useState<SkillId | null>(null);
   const skill = selectedId ? tree.skills[selectedId] : undefined;
 
   if (!skill) {
@@ -96,50 +103,71 @@ export function SkillDetailsPanel({
     </section>
   );
 
+  const collapsed = collapsedId === skill.id;
+
   return (
-    <aside className={styles.panel} aria-labelledby={headingId}>
-      <h2 id={headingId} className={styles.heading}>
-        {skill.name}
-      </h2>
-      <p className={styles.status} data-status={status}>
-        <Icon name={STATUS_ICONS[status]} />
-        {STATUS_LABELS[status]}
-      </p>
-      {/* One button for both actions, so it keeps focus when its label changes. */}
-      {status === 'locked' ? (
-        <p className={styles.muted}>
-          Unlock{' '}
-          {formatList(
-            getMissingPrerequisites(tree, skill.id).map((id) => tree.skills[id]?.name ?? id),
-          )}{' '}
-          first.
+    <aside
+      className={styles.panel}
+      aria-labelledby={headingId}
+      data-collapsed={collapsed || undefined}
+    >
+      <div className={styles.header}>
+        <h2 id={headingId} className={styles.heading}>
+          {skill.name}
+        </h2>
+        {/* Shown only on small screens, where the panel is a sheet. */}
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={!collapsed}
+          aria-controls={bodyId}
+          onClick={() => setCollapsedId(collapsed ? null : skill.id)}
+        >
+          Details
+          <Icon name="chevron" className={styles.chevron} />
+        </button>
+      </div>
+      <div id={bodyId} className={styles.body}>
+        <p className={styles.status} data-status={status}>
+          <Icon name={STATUS_ICONS[status]} />
+          {STATUS_LABELS[status]}
         </p>
-      ) : (
-        <Button
-          variant={status === 'available' ? 'primary' : 'secondary'}
-          className={styles.statusAction}
-          onClick={() => onActivate(skill.id)}
-          {...previewOn({ type: 'activate', id: skill.id })}
-        >
-          {status === 'available' ? 'Unlock' : 'Re-lock'}
-        </Button>
-      )}
-      {skill.description && <p className={styles.description}>{skill.description}</p>}
-      <dl className={styles.facts}>
-        <dt>Cost</dt>
-        <dd>{skill.cost ?? 'None'}</dd>
-      </dl>
-      {related(getPrerequisiteIds(tree, skill.id), 'Prerequisites')}
-      {related(getDependentIds(tree, skill.id), 'Needed by')}
-      <div className={styles.actions}>
-        <Button onClick={() => onEdit(skill.id)}>Edit</Button>
-        <Button
-          variant="danger"
-          onClick={() => onDelete(skill.id)}
-          {...previewOn({ type: 'delete', id: skill.id })}
-        >
-          Delete
-        </Button>
+        {/* One button for both actions, so it keeps focus when its label changes. */}
+        {status === 'locked' ? (
+          <p className={styles.muted}>
+            Unlock{' '}
+            {formatList(
+              getMissingPrerequisites(tree, skill.id).map((id) => tree.skills[id]?.name ?? id),
+            )}{' '}
+            first.
+          </p>
+        ) : (
+          <Button
+            variant={status === 'available' ? 'primary' : 'secondary'}
+            className={styles.statusAction}
+            onClick={() => onActivate(skill.id)}
+            {...previewOn({ type: 'activate', id: skill.id })}
+          >
+            {status === 'available' ? 'Unlock' : 'Re-lock'}
+          </Button>
+        )}
+        {skill.description && <p className={styles.description}>{skill.description}</p>}
+        <dl className={styles.facts}>
+          <dt>Cost</dt>
+          <dd>{skill.cost ?? 'None'}</dd>
+        </dl>
+        {related(getPrerequisiteIds(tree, skill.id), 'Prerequisites')}
+        {related(getDependentIds(tree, skill.id), 'Needed by')}
+        <div className={styles.actions}>
+          <Button onClick={() => onEdit(skill.id)}>Edit</Button>
+          <Button
+            variant="danger"
+            onClick={() => onDelete(skill.id)}
+            {...previewOn({ type: 'delete', id: skill.id })}
+          >
+            Delete
+          </Button>
+        </div>
       </div>
     </aside>
   );

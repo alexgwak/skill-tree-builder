@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { getRelockCascade, getStatus } from '../../domain/graph';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
+import { ToastOutlet } from '../../feedback/Toasts';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { ConfirmDialog } from '../Dialog/ConfirmDialog';
@@ -208,6 +209,7 @@ export function SkillEditor() {
           search={search.result}
           showMatchesOnly={search.showMatchesOnly}
         />
+        <ToastOutlet />
       </main>
       <SkillDetailsPanel
         tree={tree}

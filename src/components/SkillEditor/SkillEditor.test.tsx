@@ -212,7 +212,11 @@ describe('unlocking and re-locking', () => {
     expect(screen.getByRole('group', { name: 'b, Unlocked' })).toHaveFocus();
     expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Unlocked b. c is now available.');
-    expect(screen.getByText(/of 3 skills unlocked/)).toHaveTextContent('2 of 3 skills unlocked');
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && /unlocked$/.test(element.textContent ?? ''),
+      ),
+    ).toHaveTextContent('2 of 3 skills unlocked');
   });
 
   it('plays the unlock on the skill, and lights up what it made available', async () => {

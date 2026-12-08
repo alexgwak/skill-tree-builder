@@ -3,6 +3,7 @@ import type { SkillId, TreeState } from '../domain/types';
 import type { EdgeEffect, NodeEffect } from './effects';
 import type { FeedbackEvent } from './events';
 import type { FeedbackSettings } from './feedbackSettings';
+import type { Toast } from './Toasts';
 
 /** Reports an event; `tree` is the tree after it, to look up the skills' names. */
 export type ReportFeedback = (event: FeedbackEvent, tree: TreeState) => void;
@@ -31,3 +32,11 @@ export interface FeedbackSettingsValue {
 }
 
 export const FeedbackSettingsContext = createContext<FeedbackSettingsValue | null>(null);
+
+export interface ToastsValue {
+  /** The toasts showing now, oldest first. */
+  toasts: Toast[];
+  dismiss: (id: number) => void;
+}
+
+export const ToastsContext = createContext<ToastsValue>({ toasts: [], dismiss: () => {} });

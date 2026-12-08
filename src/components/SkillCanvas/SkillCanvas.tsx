@@ -3,6 +3,7 @@ import {
   Controls,
   ReactFlow,
   useConnection,
+  useStore,
   type Connection,
   type ConnectionState,
   type Edge,
@@ -12,6 +13,7 @@ import {
 } from '@xyflow/react';
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -36,6 +38,7 @@ import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
 import { describeSkill } from './describeSkill';
 import { toFlowEdges, toFlowNodes, type NodeSize } from './flowElements';
 import styles from './SkillCanvas.module.css';
+import { useCanvasNavigation } from './useCanvasNavigation';
 import './reactFlow.css';
 
 // Defined once, outside the component: React Flow remounts every node if these change.
@@ -131,6 +134,20 @@ export function SkillCanvas({
   const descriptionId = useId();
   const instructionsId = `${descriptionId}-instructions`;
   const matchNoteId = `${descriptionId}-match`;
+
+  // When the canvas gets smaller, such as when the details sheet opens below it on a small
+  // screen, the selected skill could end up out of view: move the view to keep it in.
+  const { keepSkillInView } = useCanvasNavigation();
+  const canvasWidth = useStore((state) => state.width);
+  const canvasHeight = useStore((state) => state.height);
+  const lastSize = useRef({ width: canvasWidth, height: canvasHeight });
+  useEffect(() => {
+    const last = lastSize.current;
+    lastSize.current = { width: canvasWidth, height: canvasHeight };
+    if (selectedId && (canvasWidth < last.width || canvasHeight < last.height)) {
+      keepSkillInView(selectedId);
+    }
+  }, [canvasWidth, canvasHeight, selectedId, keepSkillInView]);
 
   // While a prerequisite is dragged onto a skill, its consequences show straight away.
   const connecting = useConnection(selectConnection);

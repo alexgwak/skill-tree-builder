@@ -3,9 +3,11 @@ import {
   ActiveEffectsContext,
   FeedbackContext,
   FeedbackSettingsContext,
+  ToastsContext,
   type ActiveEffects,
   type FeedbackSettingsValue,
   type ReportFeedback,
+  type ToastsValue,
 } from './FeedbackContext';
 
 /** Reports events to the user. Must be used inside a `FeedbackProvider`. */
@@ -29,4 +31,9 @@ export function useFeedbackSettings(): FeedbackSettingsValue {
     throw new Error('useFeedbackSettings must be used inside a FeedbackProvider');
   }
   return value;
+}
+
+/** The toasts to show, and a way to close them. None outside a `FeedbackProvider`. */
+export function useToasts(): ToastsValue {
+  return useContext(ToastsContext);
 }

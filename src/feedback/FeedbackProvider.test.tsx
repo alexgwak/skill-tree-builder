@@ -5,6 +5,7 @@ import { EFFECT_DURATION_MS, EFFECT_STAGGER_MS } from './effects';
 import type { FeedbackEvent } from './events';
 import { FeedbackProvider } from './FeedbackProvider';
 import type { FeedbackService } from './feedbackService';
+import { ToastOutlet } from './Toasts';
 import { useActiveEffects, useFeedback } from './useFeedback';
 
 const tree = buildTree({ skills: ['a', 'b', 'c'] });
@@ -16,7 +17,12 @@ const tree = buildTree({ skills: ['a', 'b', 'c'] });
 function renderProvider() {
   const service: FeedbackService = { canVibrate: false, configure: vi.fn(), play: vi.fn() };
   const { result } = renderHook(() => ({ report: useFeedback(), effects: useActiveEffects() }), {
-    wrapper: ({ children }) => <FeedbackProvider service={service}>{children}</FeedbackProvider>,
+    wrapper: ({ children }) => (
+      <FeedbackProvider service={service}>
+        {children}
+        <ToastOutlet />
+      </FeedbackProvider>
+    ),
   });
   return {
     send: (event: FeedbackEvent) =>
