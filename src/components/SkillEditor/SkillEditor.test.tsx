@@ -56,20 +56,20 @@ describe('adding a skill', () => {
   });
 });
 
-/** Selects a skill on the canvas with the keyboard: focus its node, then press Enter. */
-async function selectNode(user: ReturnType<typeof userEvent.setup>, name: string) {
+/** Selects a skill on the canvas the way the keyboard does: by focusing its node. */
+async function selectNode(name: string) {
   const node = await screen.findByRole('group', { name });
   act(() => {
     node.focus();
   });
-  await user.keyboard('{Enter}');
+  return node;
 }
 
 describe('the details panel', () => {
   it('shows the selected skill and moves to related skills', async () => {
     saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
     const { user } = renderApp();
-    await selectNode(user, 'b, Locked');
+    await selectNode('b, Locked');
 
     const panel = screen.getByRole('complementary', { name: 'b' });
     await user.click(within(panel).getByRole('button', { name: 'a, Available' }));
@@ -86,7 +86,7 @@ describe('editing a skill', () => {
     // a → b, with a unlocked and b unlocked; c on its own.
     saveTree(buildTree({ skills: ['a', 'b', 'c'], edges: [['a', 'b']], unlocked: ['a', 'b'] }));
     const { user } = renderApp();
-    await selectNode(user, 'b, Unlocked');
+    await selectNode('b, Unlocked');
     const editButton = screen.getByRole('button', { name: 'Edit' });
     await user.click(editButton);
 
@@ -109,7 +109,7 @@ describe('editing a skill', () => {
   it('changes nothing when cancelled', async () => {
     saveTree(buildTree({ skills: ['a'] }));
     const { user } = renderApp();
-    await selectNode(user, 'a, Available');
+    await selectNode('a, Available');
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     await user.type(dialog().getByLabelText('Name'), ' renamed');
     await user.click(dialog().getByRole('button', { name: 'Cancel' }));
@@ -122,7 +122,7 @@ describe('editing a skill', () => {
     const tree = buildTree({ skills: ['a'] });
     saveTree({ ...tree, skills: { a: { ...tree.skills.a!, description: 'First skill' } } });
     const { user } = renderApp();
-    await selectNode(user, 'a, Available');
+    await selectNode('a, Available');
     expect(screen.getByText('First skill')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Edit' }));
@@ -146,7 +146,7 @@ describe('deleting a skill', () => {
       }),
     );
     const { user } = renderApp();
-    await selectNode(user, 'b, Locked');
+    await selectNode('b, Locked');
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(screen.getByRole('dialog', { name: 'Delete skill?' })).toHaveTextContent(
@@ -164,10 +164,7 @@ describe('deleting a skill', () => {
   it('opens the confirmation from the Delete key, and cancelling keeps the skill', async () => {
     saveTree(buildTree({ skills: ['a'] }));
     const { user } = renderApp();
-    const node = await screen.findByRole('group', { name: 'a, Available' });
-    act(() => {
-      node.focus();
-    });
+    const node = await selectNode('a, Available');
     await user.keyboard('{Delete}');
 
     expect(dialog().getByText('“a” will be deleted. This can’t be undone.')).toBeInTheDocument();
@@ -181,11 +178,93 @@ describe('deleting a skill', () => {
   it('moves focus to Add skill after deleting the last skill', async () => {
     saveTree(buildTree({ skills: ['a'] }));
     const { user } = renderApp();
-    await selectNode(user, 'a, Available');
+    await selectNode('a, Available');
     await user.keyboard('{Backspace}');
     await user.click(dialog().getByRole('button', { name: 'Delete' }));
 
     expect(screen.queryAllByRole('group')).toEqual([]);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add skill' })).toHaveFocus());
+  });
+});
+
+describe('unlocking and re-locking', () => {
+  /** a → b → c, with the given skills unlocked. */
+  const chain = (unlocked: string[]) =>
+    buildTree({
+      skills: ['a', 'b', 'c'],
+      edges: [
+        ['a', 'b'],
+        ['b', 'c'],
+      ],
+      unlocked,
+    });
+
+  it('unlocks an available skill with Enter, making the next one available', async () => {
+    saveTree(chain(['a']));
+    const { user } = renderApp();
+    await selectNode('b, Available');
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('group', { name: 'b, Unlocked' })).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
+  });
+
+  it('keeps focus on the panel button as it changes from Unlock to Re-lock', async () => {
+    saveTree(chain(['a']));
+    const { user } = renderApp();
+    await selectNode('b, Available');
+    await user.click(screen.getByRole('button', { name: 'Unlock' }));
+
+    expect(screen.getByRole('group', { name: 'b, Unlocked' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Re-lock' })).toHaveFocus();
+  });
+
+  it('leaves a locked skill locked', async () => {
+    saveTree(chain(['a']));
+    const { user } = renderApp();
+    await selectNode('c, Locked');
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('group', { name: 'c, Locked' })).toBeInTheDocument();
+    expect(screen.getByText('Unlock b first.')).toBeInTheDocument();
+  });
+
+  it('re-locks a skill straight away when nothing depends on it', async () => {
+    saveTree(buildTree({ skills: ['a'], unlocked: ['a'] }));
+    const { user } = renderApp();
+    await selectNode('a, Unlocked');
+    await user.click(screen.getByRole('button', { name: 'Re-lock' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('group', { name: 'a, Available' })).toBeInTheDocument();
+  });
+
+  it('confirms before re-locking the skills that depend on it', async () => {
+    saveTree(chain(['a', 'b']));
+    const { user } = renderApp();
+    await selectNode('a, Unlocked');
+    await user.keyboard('{Enter}');
+
+    const confirm = screen.getByRole('dialog', { name: 'Re-lock skill?' });
+    expect(confirm).toHaveTextContent(
+      'Re-locking “a” will also re-lock 1 skill that depends on it:',
+    );
+    expect(within(confirm).getByRole('listitem')).toHaveTextContent('b');
+    await user.click(dialog().getByRole('button', { name: 'Re-lock' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('group', { name: 'a, Available' })).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'b, Locked' })).toBeInTheDocument();
+  });
+
+  it('changes nothing when the re-lock is cancelled', async () => {
+    saveTree(chain(['a', 'b']));
+    const { user } = renderApp();
+    await selectNode('a, Unlocked');
+    await user.keyboard('{Enter}');
+    await user.click(dialog().getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByRole('group', { name: 'a, Unlocked' })).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'b, Unlocked' })).toBeInTheDocument();
   });
 });

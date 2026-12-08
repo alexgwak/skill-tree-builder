@@ -21,6 +21,7 @@ const tree: TreeState = {
 
 function renderPanel(selectedId: SkillId | null) {
   const onSelectSkill = vi.fn();
+  const onActivate = vi.fn();
   const onEdit = vi.fn();
   const onDelete = vi.fn();
   render(
@@ -28,11 +29,12 @@ function renderPanel(selectedId: SkillId | null) {
       tree={tree}
       selectedId={selectedId}
       onSelectSkill={onSelectSkill}
+      onActivate={onActivate}
       onEdit={onEdit}
       onDelete={onDelete}
     />,
   );
-  return { onSelectSkill, onEdit, onDelete, user: userEvent.setup() };
+  return { onSelectSkill, onActivate, onEdit, onDelete, user: userEvent.setup() };
 }
 
 describe('SkillDetailsPanel', () => {
@@ -64,6 +66,24 @@ describe('SkillDetailsPanel', () => {
 
     expect(within(panel).getAllByText('None')).toHaveLength(2);
     expect(within(panel).getByRole('button', { name: 'b, Available' })).toBeInTheDocument();
+  });
+
+  it('offers to unlock an available skill', async () => {
+    const { onActivate, user } = renderPanel('b');
+    await user.click(screen.getByRole('button', { name: 'Unlock' }));
+    expect(onActivate).toHaveBeenCalledWith('b');
+  });
+
+  it('offers to re-lock an unlocked skill', async () => {
+    const { onActivate, user } = renderPanel('a');
+    await user.click(screen.getByRole('button', { name: 'Re-lock' }));
+    expect(onActivate).toHaveBeenCalledWith('a');
+  });
+
+  it('says what a locked skill needs first, instead of offering to unlock it', () => {
+    renderPanel('c');
+    expect(screen.getByText('Unlock b first.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unlock' })).toBeNull();
   });
 
   it('selects a related skill, and asks to edit or delete', async () => {

@@ -10,9 +10,13 @@ import {
 import {
   useCallback,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
+  type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
   type SetStateAction,
 } from 'react';
 import { treeActions } from '../../domain/actions';
@@ -34,10 +38,29 @@ const edgeTypes = { skill: SkillEdge };
 // with one skill would otherwise fill the screen.
 const FIT_VIEW_OPTIONS = { maxZoom: 1 };
 
+/** The id of the skill node an event happened in, if any. */
+function nodeIdOf(target: EventTarget): SkillId | undefined {
+  return target instanceof Element
+    ? target.closest<HTMLElement>('.react-flow__node')?.dataset.id
+    : undefined;
+}
+
+/** Where the last press on a node started, to tell a first tap from a second one. */
+interface Press {
+  id: SkillId;
+  pointerType: string;
+  wasSelected: boolean;
+}
+
 interface SkillCanvasProps {
   /** The selected skill, shared with the rest of the editor. One skill at a time. */
   selectedId: SkillId | null;
   onSelectedIdChange: Dispatch<SetStateAction<SkillId | null>>;
+  /**
+   * A skill's main action was asked for: a click, Enter or Space on its node, or on touch
+   * screens a second tap. The editor decides what it does (unlock or re-lock).
+   */
+  onActivate: (id: SkillId) => void;
   /** Delete or Backspace on a focused skill asks to delete it; the editor confirms first. */
   onDeleteRequest: (id: SkillId) => void;
 }
@@ -49,11 +72,17 @@ interface SkillCanvasProps {
  * user makes on the canvas (moving a node, connecting two skills) goes through the reducer.
  * Node sizes are view state kept here; the selection belongs to the editor.
  */
-export function SkillCanvas({ selectedId, onSelectedIdChange, onDeleteRequest }: SkillCanvasProps) {
+export function SkillCanvas({
+  selectedId,
+  onSelectedIdChange,
+  onActivate,
+  onDeleteRequest,
+}: SkillCanvasProps) {
   const tree = useSkillTree();
   const dispatch = useSkillTreeDispatch();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
+  const pressRef = useRef<Press | null>(null);
 
   const statuses = useMemo(() => getStatuses(tree), [tree]);
   const nodes = useMemo(
@@ -100,14 +129,52 @@ export function SkillCanvas({ selectedId, onSelectedIdChange, onDeleteRequest }:
     [dispatch],
   );
 
-  // React Flow's own delete key is turned off below; this replaces it, so deleting always
-  // goes through the confirmation. Only a focused node counts, never the whole selection.
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Delete' && event.key !== 'Backspace') {
+  // The selection follows keyboard focus, so moving between skills with Tab shows each one
+  // in the details panel, and Enter is free to act on it.
+  const onFocus = (event: FocusEvent<HTMLDivElement>) => {
+    const id = nodeIdOf(event.target);
+    if (id) {
+      onSelectedIdChange(id);
+    }
+  };
+
+  // Touch screens have no hover, so the first tap on a skill only selects it (and shows
+  // what acting on it would do); tapping it again acts. Whether it was already selected
+  // must be read here, before React Flow selects it as the press starts.
+  const onPointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
+    const id = nodeIdOf(event.target);
+    pressRef.current = id
+      ? { id, pointerType: event.pointerType, wasSelected: id === selectedId }
+      : null;
+  };
+
+  // React Flow doesn't send a click after a drag, so moving a skill never acts on it.
+  const onNodeClick = (event: MouseEvent, node: SkillFlowNode) => {
+    const press = pressRef.current;
+    pressRef.current = null;
+    if (event.target instanceof Element && event.target.closest('.react-flow__handle')) {
+      return; // Pressing a handle starts a connection, not the skill's action.
+    }
+    if (press?.pointerType === 'touch' && !(press.id === node.id && press.wasSelected)) {
       return;
     }
-    const id = (event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
-    if (id) {
+    onActivate(node.id);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const id = nodeIdOf(event.target);
+    if (!id) {
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      // Space would otherwise scroll the page; holding a key down acts only once.
+      event.preventDefault();
+      if (!event.repeat) {
+        onActivate(id);
+      }
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      // React Flow's own delete key is turned off below; this replaces it, so deleting
+      // always goes through the confirmation. Only the focused node counts.
       event.preventDefault();
       onDeleteRequest(id);
     }
@@ -122,6 +189,7 @@ export function SkillCanvas({ selectedId, onSelectedIdChange, onDeleteRequest }:
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onConnect={onConnect}
+        onNodeClick={onNodeClick}
         isValidConnection={isValidConnection}
         deleteKeyCode={null}
         multiSelectionKeyCode={null}
@@ -129,6 +197,8 @@ export function SkillCanvas({ selectedId, onSelectedIdChange, onDeleteRequest }:
         fitView
         fitViewOptions={FIT_VIEW_OPTIONS}
         onKeyDown={onKeyDown}
+        onFocus={onFocus}
+        onPointerDownCapture={onPointerDownCapture}
         aria-label="Skill tree"
       >
         <Background />
