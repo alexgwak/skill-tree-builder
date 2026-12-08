@@ -46,4 +46,12 @@
     cursor: not-allowed;
     opacity: 0.6;
   }
+
+  /* Touch screens: at least 44px each way, so a fingertip lands on it. */
+  @media (pointer: coarse) {
+    .button {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
 }

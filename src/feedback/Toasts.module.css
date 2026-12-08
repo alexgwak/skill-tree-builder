@@ -120,4 +120,12 @@
       opacity: 0;
     }
   }
+
+  @media (pointer: coarse) {
+    .close {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      margin-block: calc(-1 * var(--space-2));
+    }
+  }
 }

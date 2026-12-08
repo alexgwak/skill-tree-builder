@@ -57,6 +57,14 @@
     outline-offset: -2px;
   }
 
+  /* Touch screens: zoom buttons at least 44px. */
+  @media (pointer: coarse) {
+    .react-flow__controls-button {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+
   .react-flow__controls-button:disabled {
     color: var(--color-text-muted);
     cursor: default;

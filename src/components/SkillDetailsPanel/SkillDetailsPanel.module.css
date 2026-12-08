@@ -148,6 +148,14 @@
     }
   }
 
+  /* Touch screens: related skills and the sheet's toggle at least 44px tall. */
+  @media (pointer: coarse) {
+    .link,
+    .toggle {
+      min-block-size: 2.75rem;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .chevron {
       transition: none;
