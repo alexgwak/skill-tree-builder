@@ -19,6 +19,7 @@ const view = {
   sizes: { a: { width: 120, height: 40 } },
   selectedId: 'b',
   preview: { nodes: {}, edges: {} },
+  describedBy: (id: string) => `about-${id}`,
 };
 
 describe('toFlowNodes', () => {
@@ -43,6 +44,14 @@ describe('toFlowNodes', () => {
       'b, Available',
       'c, Locked',
     ]);
+  });
+
+  it('calls each node a skill, described by its own description', () => {
+    const [a] = toFlowNodes(tree, view);
+    expect(a?.domAttributes).toEqual({
+      'aria-roledescription': 'skill',
+      'aria-describedby': 'about-a',
+    });
   });
 
   it('marks skills that are part of a preview', () => {

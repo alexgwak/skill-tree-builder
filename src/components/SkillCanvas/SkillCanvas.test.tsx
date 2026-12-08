@@ -66,6 +66,21 @@ describe('SkillCanvas', () => {
     expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
   });
 
+  it('describes each skill to screen readers: its progress, consequences and keys', async () => {
+    // a → b, with a unlocked.
+    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']], unlocked: ['a'] }));
+    renderCanvas();
+
+    const keys =
+      'Enter or Space unlocks or re-locks the skill. Arrow keys move it, and Delete removes it.';
+    expect(await screen.findByRole('group', { name: 'a, Unlocked' })).toHaveAccessibleDescription(
+      `No prerequisites. ${keys}`,
+    );
+    expect(screen.getByRole('group', { name: 'b, Available' })).toHaveAccessibleDescription(
+      `1 of 1 prerequisite unlocked. ${keys}`,
+    );
+  });
+
   it('selects the focused skill, one at a time', async () => {
     saveTree(buildTree({ skills: ['a', 'b'] }));
     const { onActivate } = renderCanvas();
