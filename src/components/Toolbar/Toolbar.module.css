@@ -3,7 +3,6 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-2) var(--space-4);
     padding: var(--space-2) var(--space-4);
     border-block-end: var(--shape-border-width) solid var(--color-divider);
@@ -14,9 +13,68 @@
     font-size: 1rem;
   }
 
+  .progress {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .count {
+    display: inline-block;
+    color: var(--color-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    animation: tick var(--motion-duration-base) var(--motion-ease-out);
+  }
+
+  /* Every skill unlocked: a small celebration. */
+  .progress[data-complete] {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+    animation: celebrate 600ms var(--motion-ease-out);
+  }
+
+  .progress[data-complete] .count {
+    color: inherit;
+  }
+
+  /* The actions keep to the end of the bar. */
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  @keyframes tick {
+    from {
+      translate: 0 calc(-0.4em * var(--motion-feedback-intensity));
+      opacity: 0;
+    }
+  }
+
+  @keyframes celebrate {
+    30% {
+      scale: calc(1 + 0.15 * var(--motion-feedback-intensity));
+    }
+
+    60% {
+      scale: calc(1 - 0.05 * var(--motion-feedback-intensity));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .count {
+      animation: none;
+    }
+
+    .progress[data-complete] {
+      animation: none;
+    }
   }
 }

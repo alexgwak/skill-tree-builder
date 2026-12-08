@@ -1,6 +1,8 @@
 import { MarkerType } from '@xyflow/react';
 import { describe, expect, it } from 'vitest';
 import { getStatuses } from '../../domain/graph';
+import { EFFECT_STAGGER_MS } from '../../feedback/effects';
+import { NO_ACTIVE_EFFECTS } from '../../feedback/FeedbackContext';
 import { buildTree } from '../../test/treeBuilders';
 import { toFlowEdges, toFlowNodes } from './flowElements';
 
@@ -20,6 +22,7 @@ const view = {
   selectedId: 'b',
   preview: { nodes: {}, edges: {} },
   describedBy: (id: string) => `about-${id}`,
+  effects: NO_ACTIVE_EFFECTS,
 };
 
 describe('toFlowNodes', () => {
@@ -60,6 +63,22 @@ describe('toFlowNodes', () => {
     expect(b?.data.preview).toBeUndefined();
   });
 
+  it('marks skills playing an effect, delayed by their place in the chain', () => {
+    const [a, b, c] = toFlowNodes(tree, {
+      ...view,
+      effects: {
+        nodes: {
+          a: { effect: 'relocked', order: 0, key: 7 },
+          b: { effect: 'relocked', order: 2, key: 7 },
+        },
+        edges: {},
+      },
+    });
+    expect(a?.data.effect).toEqual({ name: 'relocked', delayMs: 0, key: 7 });
+    expect(b?.data.effect).toEqual({ name: 'relocked', delayMs: 2 * EFFECT_STAGGER_MS, key: 7 });
+    expect(c?.data.effect).toBeUndefined();
+  });
+
   it('puts back measured sizes and selection', () => {
     const [a, b] = toFlowNodes(tree, view);
     expect(a?.measured).toEqual({ width: 120, height: 40 });
@@ -81,12 +100,14 @@ describe('toFlowEdges', () => {
 
   it('turns each prerequisite into a skill edge from prerequisite to dependent', () => {
     expect(
-      toFlowEdges(tree, colors, noPreview).map(({ id, type, source, target }) => ({
-        id,
-        type,
-        source,
-        target,
-      })),
+      toFlowEdges(tree, colors, noPreview, NO_ACTIVE_EFFECTS).map(
+        ({ id, type, source, target }) => ({
+          id,
+          type,
+          source,
+          target,
+        }),
+      ),
     ).toEqual([
       { id: 'a->b', type: 'skill', source: 'a', target: 'b' },
       { id: 'b->c', type: 'skill', source: 'b', target: 'c' },
@@ -94,7 +115,7 @@ describe('toFlowEdges', () => {
   });
 
   it('marks edges whose prerequisite is unlocked, with a matching arrow', () => {
-    const [fromUnlocked, fromLocked] = toFlowEdges(tree, colors, noPreview);
+    const [fromUnlocked, fromLocked] = toFlowEdges(tree, colors, noPreview, NO_ACTIVE_EFFECTS);
     expect(fromUnlocked?.data).toEqual({ state: 'unlocked' });
     expect(fromUnlocked?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#222222' });
     expect(fromLocked?.data).toEqual({ state: 'default' });
@@ -102,14 +123,27 @@ describe('toFlowEdges', () => {
   });
 
   it('marks edges that are part of a preview, with an arrow in the preview color', () => {
-    const [ab, bc] = toFlowEdges(tree, colors, { nodes: {}, edges: { 'a->b': 'remove' } });
+    const [ab, bc] = toFlowEdges(
+      tree,
+      colors,
+      { nodes: {}, edges: { 'a->b': 'remove' } },
+      NO_ACTIVE_EFFECTS,
+    );
     expect(ab?.data).toEqual({ state: 'unlocked', preview: 'remove' });
     expect(ab?.markerEnd).toEqual({ type: MarkerType.ArrowClosed, color: '#444444' });
     expect(bc?.data?.preview).toBeUndefined();
   });
 
+  it('marks edges that are playing an effect', () => {
+    const [ab] = toFlowEdges(tree, colors, noPreview, {
+      nodes: {},
+      edges: { 'a->b': { effect: 'pulse', key: 4 } },
+    });
+    expect(ab?.data?.effect).toEqual({ effect: 'pulse', key: 4 });
+  });
+
   it('keeps edges out of selection and keyboard focus', () => {
-    for (const edge of toFlowEdges(tree, colors, noPreview)) {
+    for (const edge of toFlowEdges(tree, colors, noPreview, NO_ACTIVE_EFFECTS)) {
       expect(edge.selectable).toBe(false);
       expect(edge.focusable).toBe(false);
     }

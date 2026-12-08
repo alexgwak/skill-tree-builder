@@ -29,6 +29,9 @@ function renderEdge(data?: SkillEdgeData) {
   return container.querySelector('.react-flow__edge-path');
 }
 
+/** The copy of the curve that effects play on, if any. */
+const overlay = () => document.querySelector('path[pathLength="100"]');
+
 describe('SkillEdge', () => {
   it('draws a curve from source to target, ending in the arrow', () => {
     const path = renderEdge({ state: 'default' });
@@ -42,5 +45,18 @@ describe('SkillEdge', () => {
 
   it('falls back to the default state without data', () => {
     expect(renderEdge()).toHaveAttribute('data-state', 'default');
+  });
+
+  it.each(['pulse', 'drawn'] as const)('plays a %s on a copy of the curve', (effect) => {
+    const path = renderEdge({ state: 'unlocked', effect: { effect, key: 1 } });
+    expect(path).toHaveAttribute('data-effect', effect);
+    expect(overlay()).toHaveAttribute('data-effect', effect);
+    expect(overlay()?.getAttribute('d')).toBe(path?.getAttribute('d'));
+  });
+
+  it('marks a refused edge on the edge itself', () => {
+    const path = renderEdge({ state: 'default', effect: { effect: 'rejected', key: 1 } });
+    expect(path).toHaveAttribute('data-effect', 'rejected');
+    expect(overlay()).toBeNull();
   });
 });

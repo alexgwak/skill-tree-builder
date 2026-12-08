@@ -12,7 +12,14 @@
     color: var(--color-text);
     font-weight: 600;
     cursor: pointer;
-    transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-out),
+      scale var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  /* Pressing a button pushes it in slightly. */
+  .button:active:not(:disabled) {
+    scale: 0.97;
   }
 
   .button:hover {

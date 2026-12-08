@@ -7,13 +7,28 @@ interface ToolbarProps {
   onAddSkill: () => void;
   /** Lets the editor move focus to Add skill, such as after deleting the last skill. */
   addSkillRef?: Ref<HTMLButtonElement>;
+  /** How many skills are unlocked, out of how many. */
+  progress: { unlocked: number; total: number };
 }
 
-/** The bar across the top: the app's name and the actions that apply to the whole tree. */
-export function Toolbar({ onAddSkill, addSkillRef }: ToolbarProps) {
+/** The bar across the top: the app's name, progress, and actions on the whole tree. */
+export function Toolbar({ onAddSkill, addSkillRef, progress }: ToolbarProps) {
+  const { unlocked, total } = progress;
+  const complete = total > 0 && unlocked === total;
   return (
     <header className={styles.toolbar}>
       <h1 className={styles.title}>Skill Tree Builder</h1>
+      {total > 0 && (
+        // Not a live region: every unlock is already announced.
+        <p className={styles.progress} data-complete={complete || undefined}>
+          {complete && <Icon name="check" />}
+          {/* A new element for each count, so its tick animation plays every time. */}
+          <span key={unlocked} className={styles.count}>
+            {unlocked}
+          </span>
+          &nbsp;of {total} {total === 1 ? 'skill' : 'skills'} unlocked
+        </p>
+      )}
       <div className={styles.actions}>
         <Button ref={addSkillRef} variant="primary" onClick={onAddSkill}>
           <Icon name="plus" />

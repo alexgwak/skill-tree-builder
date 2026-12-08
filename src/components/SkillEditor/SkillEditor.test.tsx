@@ -212,6 +212,18 @@ describe('unlocking and re-locking', () => {
     expect(screen.getByRole('group', { name: 'b, Unlocked' })).toHaveFocus();
     expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Unlocked b. c is now available.');
+    expect(screen.getByText(/of 3 skills unlocked/)).toHaveTextContent('2 of 3 skills unlocked');
+  });
+
+  it('plays the unlock on the skill, and lights up what it made available', async () => {
+    saveTree(chain(['a']));
+    const { user } = renderApp();
+    const node = await selectNode('b, Available');
+    await user.keyboard('{Enter}');
+
+    expect(node.querySelector('[data-status]')).toHaveAttribute('data-effect', 'unlocked');
+    const c = screen.getByRole('group', { name: 'c, Available' });
+    expect(c.querySelector('[data-status]')).toHaveAttribute('data-effect', 'available');
   });
 
   it('keeps focus on the panel button as it changes from Unlock to Re-lock', async () => {
@@ -230,7 +242,9 @@ describe('unlocking and re-locking', () => {
     await selectNode('c, Locked');
     await user.keyboard('{Enter}');
 
-    expect(screen.getByRole('group', { name: 'c, Locked' })).toHaveFocus();
+    const node = screen.getByRole('group', { name: 'c, Locked' });
+    expect(node).toHaveFocus();
+    expect(node.querySelector('[data-status]')).toHaveAttribute('data-effect', 'rejected');
     expect(screen.getByRole('status')).toHaveTextContent('c is locked. Unlock b first.');
     const notifications = screen.getByRole('region', { name: 'Notifications' });
     expect(notifications).toHaveTextContent('c is locked. Unlock b first.');
