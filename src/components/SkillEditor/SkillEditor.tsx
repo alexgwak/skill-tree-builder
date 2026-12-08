@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { treeActions } from '../../domain/actions';
-import { getPrerequisiteIds } from '../../domain/graph';
+import { getPrerequisiteIds, getRelockCascade, getStatus } from '../../domain/graph';
 import type { SkillId } from '../../domain/types';
 import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
 import { ConfirmDialog } from '../Dialog/ConfirmDialog';
@@ -16,7 +16,11 @@ import styles from './SkillEditor.module.css';
 
 /** Which dialog is open, if any. */
 type DialogState =
-  { type: 'create' } | { type: 'edit'; id: SkillId } | { type: 'delete'; id: SkillId } | null;
+  | { type: 'create' }
+  | { type: 'edit'; id: SkillId }
+  | { type: 'delete'; id: SkillId }
+  | { type: 'relock'; id: SkillId }
+  | null;
 
 /** What the delete confirmation says will happen. */
 function describeDeletion(name: string, connections: number): string {
@@ -70,6 +74,32 @@ export function SkillEditor() {
     setDialog(null);
   };
 
+  /**
+   * A skill's main action: unlocks an available skill, and re-locks an unlocked one. If
+   * re-locking would also re-lock skills that depend on it, a dialog lists them first.
+   * A locked skill can't be unlocked yet; the details panel says what it needs.
+   */
+  const activateSkill = (id: SkillId) => {
+    if (!Object.hasOwn(tree.skills, id)) {
+      return;
+    }
+    const status = getStatus(tree, id);
+    if (status === 'available') {
+      dispatch(treeActions.unlockSkill(id));
+    } else if (status === 'unlocked') {
+      if (getRelockCascade(tree, id).length > 1) {
+        setDialog({ type: 'relock', id });
+      } else {
+        dispatch(treeActions.relockSkill(id));
+      }
+    }
+  };
+
+  const relockSkill = (id: SkillId) => {
+    dispatch(treeActions.relockSkill(id));
+    setDialog(null);
+  };
+
   const selectSkill = (id: SkillId) => {
     setSelectedId(id);
     revealSkill(id);
@@ -94,6 +124,9 @@ export function SkillEditor() {
 
   const editedSkill = dialog?.type === 'edit' ? tree.skills[dialog.id] : undefined;
   const deletedSkill = dialog?.type === 'delete' ? tree.skills[dialog.id] : undefined;
+  const relockedSkill = dialog?.type === 'relock' ? tree.skills[dialog.id] : undefined;
+  // Everything the re-lock takes with it, without the skill itself.
+  const alsoRelocked = relockedSkill ? getRelockCascade(tree, relockedSkill.id).slice(1) : [];
   const deletedConnections = deletedSkill
     ? tree.prerequisites.filter(
         (edge) => edge.source === deletedSkill.id || edge.target === deletedSkill.id,
@@ -107,6 +140,7 @@ export function SkillEditor() {
         <SkillCanvas
           selectedId={selectedId}
           onSelectedIdChange={setSelectedId}
+          onActivate={activateSkill}
           onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
         />
       </main>
@@ -114,6 +148,7 @@ export function SkillEditor() {
         tree={tree}
         selectedId={selectedId}
         onSelectSkill={selectSkill}
+        onActivate={activateSkill}
         onEdit={(id) => setDialog({ type: 'edit', id })}
         onDelete={(id) => setDialog({ type: 'delete', id })}
       />
@@ -127,6 +162,25 @@ export function SkillEditor() {
           onSubmit={(result) => editSkill(editedSkill.id, result)}
           onCancel={() => setDialog(null)}
         />
+      )}
+      {relockedSkill && (
+        <ConfirmDialog
+          title="Re-lock skill?"
+          confirmLabel="Re-lock"
+          onConfirm={() => relockSkill(relockedSkill.id)}
+          onCancel={() => setDialog(null)}
+        >
+          <p>
+            {`Re-locking “${relockedSkill.name}” will also re-lock ${alsoRelocked.length} ${
+              alsoRelocked.length === 1 ? 'skill that depends' : 'skills that depend'
+            } on it:`}
+          </p>
+          <ul className={styles.dialogList}>
+            {alsoRelocked.map((id) => (
+              <li key={id}>{tree.skills[id]?.name}</li>
+            ))}
+          </ul>
+        </ConfirmDialog>
       )}
       {deletedSkill && (
         <ConfirmDialog

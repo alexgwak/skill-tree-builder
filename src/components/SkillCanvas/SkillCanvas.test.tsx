@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,25 +11,34 @@ import { ThemeProvider } from '../../theme/ThemeProvider';
 import { SkillCanvas } from './SkillCanvas';
 
 /** The canvas with its selection held in state, as the editor holds it. */
-function CanvasWithSelection() {
+function CanvasWithSelection({ onActivate }: { onActivate: (id: SkillId) => void }) {
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   return (
     <SkillCanvas
       selectedId={selectedId}
       onSelectedIdChange={setSelectedId}
+      onActivate={onActivate}
       onDeleteRequest={() => {}}
     />
   );
 }
 
 function renderCanvas() {
-  return render(
+  const onActivate = vi.fn();
+  render(
     <ThemeProvider>
       <SkillTreeProvider>
-        <CanvasWithSelection />
+        <CanvasWithSelection onActivate={onActivate} />
       </SkillTreeProvider>
     </ThemeProvider>,
   );
+  return { onActivate };
+}
+
+function focus(element: HTMLElement) {
+  act(() => {
+    element.focus();
+  });
 }
 
 afterEach(() => {
@@ -50,25 +59,69 @@ describe('SkillCanvas', () => {
     expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
   });
 
-  it('selects one skill at a time', async () => {
-    const user = userEvent.setup();
+  it('selects the focused skill, one at a time', async () => {
     saveTree(buildTree({ skills: ['a', 'b'] }));
-    renderCanvas();
+    const { onActivate } = renderCanvas();
     const a = await screen.findByRole('group', { name: 'a, Available' });
     const b = screen.getByRole('group', { name: 'b, Available' });
 
-    act(() => {
-      a.focus();
-    });
-    await user.keyboard('{Enter}');
+    focus(a);
     expect(a).toHaveClass('selected');
 
-    act(() => {
-      b.focus();
-    });
-    await user.keyboard('{Enter}');
+    focus(b);
     expect(b).toHaveClass('selected');
     expect(a).not.toHaveClass('selected');
+    // Moving focus only selects; it never acts.
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('acts on a skill with Enter or Space, once per key press', async () => {
+    const user = userEvent.setup();
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onActivate } = renderCanvas();
+    focus(await screen.findByRole('group', { name: 'a, Available' }));
+
+    await user.keyboard('{Enter}');
+    await user.keyboard('[Space]');
+    expect(onActivate).toHaveBeenCalledTimes(2);
+    expect(onActivate).toHaveBeenCalledWith('a');
+
+    // Holding a key down repeats it; only the first press counts.
+    await user.keyboard('{Enter>3/}');
+    expect(onActivate).toHaveBeenCalledTimes(3);
+  });
+
+  // Clicks are sent directly: user-event's full pointer sequence also starts React Flow's
+  // drag handling, which can't run in jsdom.
+  it('acts on a skill when it is clicked, but not when one of its handles is', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onActivate } = renderCanvas();
+    const node = await screen.findByRole('group', { name: 'a, Available' });
+
+    const handle = node.querySelector<HTMLElement>('.react-flow__handle');
+    fireEvent.click(handle!);
+    expect(onActivate).not.toHaveBeenCalled();
+
+    fireEvent.click(node);
+    expect(onActivate).toHaveBeenCalledWith('a');
+  });
+
+  it('on touch, selects a skill with the first tap and acts on the second', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onActivate } = renderCanvas();
+    const node = await screen.findByRole('group', { name: 'a, Available' });
+    const tap = () => {
+      fireEvent.pointerDown(node, { pointerType: 'touch' });
+      focus(node);
+      fireEvent.click(node);
+    };
+
+    tap();
+    expect(node).toHaveClass('selected');
+    expect(onActivate).not.toHaveBeenCalled();
+
+    tap();
+    expect(onActivate).toHaveBeenCalledWith('a');
   });
 
   it('shows an empty canvas when there are no skills', () => {
@@ -84,11 +137,9 @@ describe('SkillCanvas', () => {
     renderCanvas();
 
     const node = await screen.findByRole('group', { name: 'a, Available' });
-    // Keyboard only: focus the node, select it with Enter, then move it.
-    act(() => {
-      node.focus();
-    });
-    await user.keyboard('{Enter}{ArrowRight}');
+    // Keyboard only: focusing the node selects it, then the arrow key moves it.
+    focus(node);
+    await user.keyboard('{ArrowRight}');
     act(() => {
       vi.advanceTimersByTime(SAVE_DELAY_MS);
     });

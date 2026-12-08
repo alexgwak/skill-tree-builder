@@ -1,7 +1,13 @@
 import { useId } from 'react';
-import { getDependentIds, getPrerequisiteIds, getStatus } from '../../domain/graph';
+import {
+  getDependentIds,
+  getMissingPrerequisites,
+  getPrerequisiteIds,
+  getStatus,
+} from '../../domain/graph';
 import type { SkillId, TreeState } from '../../domain/types';
 import { Button } from '../Button/Button';
+import { formatList } from '../formatList';
 import { Icon } from '../Icon/Icon';
 import { STATUS_ICONS, STATUS_LABELS } from '../statusDisplay';
 import styles from './SkillDetailsPanel.module.css';
@@ -11,6 +17,8 @@ interface SkillDetailsPanelProps {
   selectedId: SkillId | null;
   /** Moves the selection to another skill, such as one of the listed prerequisites. */
   onSelectSkill: (id: SkillId) => void;
+  /** Unlocks or re-locks the skill, the same as clicking its node. */
+  onActivate: (id: SkillId) => void;
   onEdit: (id: SkillId) => void;
   onDelete: (id: SkillId) => void;
 }
@@ -23,6 +31,7 @@ export function SkillDetailsPanel({
   tree,
   selectedId,
   onSelectSkill,
+  onActivate,
   onEdit,
   onDelete,
 }: SkillDetailsPanelProps) {
@@ -82,6 +91,24 @@ export function SkillDetailsPanel({
         <Icon name={STATUS_ICONS[status]} />
         {STATUS_LABELS[status]}
       </p>
+      {/* One button for both actions, so it keeps focus when its label changes. */}
+      {status === 'locked' ? (
+        <p className={styles.muted}>
+          Unlock{' '}
+          {formatList(
+            getMissingPrerequisites(tree, skill.id).map((id) => tree.skills[id]?.name ?? id),
+          )}{' '}
+          first.
+        </p>
+      ) : (
+        <Button
+          variant={status === 'available' ? 'primary' : 'secondary'}
+          className={styles.statusAction}
+          onClick={() => onActivate(skill.id)}
+        >
+          {status === 'available' ? 'Unlock' : 'Re-lock'}
+        </Button>
+      )}
       {skill.description && <p className={styles.description}>{skill.description}</p>}
       <dl className={styles.facts}>
         <dt>Cost</dt>

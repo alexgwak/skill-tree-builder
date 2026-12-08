@@ -26,6 +26,11 @@
     font-weight: 600;
   }
 
+  /* Unlock or Re-lock: sized to its label, not stretched across the panel. */
+  .statusAction {
+    align-self: flex-start;
+  }
+
   .description {
     white-space: pre-line;
     overflow-wrap: anywhere;
