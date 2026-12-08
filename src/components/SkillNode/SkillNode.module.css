@@ -283,6 +283,32 @@
     }
   }
 
+  /*
+   * Forced colors (such as Windows High Contrast) drop box shadows, and with them the
+   * selection, search and preview rings. Outlines and borders in system colors take their
+   * place. A preview's outline replaces the selection's while it shows, and its badge says
+   * which preview it is.
+   */
+  @media (forced-colors: active) {
+    :global(.selected) > .node {
+      outline: 3px solid Highlight;
+      outline-offset: 3px;
+    }
+
+    .node[data-search='match'] {
+      border-width: 3px;
+    }
+
+    .node[data-preview] {
+      outline: 2px dashed CanvasText;
+      outline-offset: 3px;
+    }
+
+    .badge {
+      border-color: CanvasText;
+    }
+  }
+
   /* Reduced motion keeps the information and drops the movement. */
   @media (prefers-reduced-motion: reduce) {
     .node,

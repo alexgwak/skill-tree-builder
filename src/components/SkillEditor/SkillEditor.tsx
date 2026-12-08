@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { getRelockCascade, getStatus } from '../../domain/graph';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
@@ -50,6 +50,7 @@ export function SkillEditor() {
   const { getViewCenter, revealSkill, fitSkills } = useCanvasNavigation();
   const addSkillRef = useRef<HTMLButtonElement>(null);
   const search = useSkillSearch(tree);
+  const mainId = useId();
 
   // The action to preview: the open dialog's, else what the pointer is on, else what has
   // focus. A dialog's preview shows straight away; the others after a short delay.
@@ -183,6 +184,10 @@ export function SkillEditor() {
 
   return (
     <div className={styles.editor}>
+      {/* The first stop for Tab: past the toolbar, straight to the skills. */}
+      <a href={`#${mainId}`} className={styles.skipLink}>
+        Skip to skill tree
+      </a>
       <Toolbar
         onAddSkill={() => setDialog({ type: 'create' })}
         addSkillRef={addSkillRef}
@@ -198,7 +203,7 @@ export function SkillEditor() {
           />
         }
       />
-      <main className={styles.main}>
+      <main id={mainId} className={styles.main} tabIndex={-1}>
         <SkillCanvas
           selectedId={selectedId}
           onSelectedIdChange={setSelectedId}
