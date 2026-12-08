@@ -1,4 +1,5 @@
 import { getAncestors } from './graph';
+import { inReadingOrder } from './readingOrder';
 import type { SkillId, TreeState } from './types';
 
 /** How a skill relates to the search. */
@@ -11,7 +12,7 @@ export type SearchState =
   | 'dimmed';
 
 export interface SearchResult {
-  /** The matching skills, top to bottom, then left to right, as they appear on the canvas. */
+  /** The matching skills in the order they read on the canvas (see `inReadingOrder`). */
   matches: SkillId[];
   /** Every skill's state. */
   skills: Record<SkillId, SearchState>;
@@ -33,10 +34,9 @@ export function searchSkills(tree: TreeState, query: string): SearchResult | nul
     return null;
   }
 
-  const matches = Object.values(tree.skills)
-    .filter((skill) => skill.name.toLocaleLowerCase().includes(needle))
-    .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
-    .map((skill) => skill.id);
+  const matches = inReadingOrder(
+    Object.values(tree.skills).filter((skill) => skill.name.toLocaleLowerCase().includes(needle)),
+  ).map((skill) => skill.id);
 
   const skills: Record<SkillId, SearchState> = {};
   for (const id of Object.keys(tree.skills)) {

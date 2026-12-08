@@ -65,6 +65,39 @@ async function selectNode(name: string) {
   return node;
 }
 
+describe('moving around with the keyboard', () => {
+  it('starts with a link that skips past the toolbar to the skill tree', async () => {
+    const { user } = renderApp();
+    await user.tab();
+
+    const link = screen.getByRole('link', { name: 'Skip to skill tree' });
+    expect(link).toHaveFocus();
+    const main = screen.getByRole('main');
+    expect(link).toHaveAttribute('href', `#${main.id}`);
+    // Focusable from the link, but not a Tab stop of its own.
+    expect(main).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('moves through the skills in the order they read, not the order they were added', async () => {
+    const tree = buildTree({ skills: ['a', 'b', 'c'] });
+    // c at the top, then b and a side by side below it.
+    const at = (id: string, x: number, y: number) => ({ ...tree.skills[id]!, position: { x, y } });
+    saveTree({ ...tree, skills: { a: at('a', 200, 150), b: at('b', 0, 150), c: at('c', 100, 0) } });
+    const { user } = renderApp();
+    await screen.findByRole('group', { name: 'a, Available' });
+    act(() => {
+      screen.getByRole('main').focus();
+    });
+
+    const order: (string | null | undefined)[] = [];
+    for (let step = 0; step < 3; step += 1) {
+      await user.tab();
+      order.push(document.activeElement?.getAttribute('aria-label'));
+    }
+    expect(order).toEqual(['c, Available', 'b, Available', 'a, Available']);
+  });
+});
+
 describe('the details panel', () => {
   it('shows the selected skill and moves to related skills', async () => {
     saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));

@@ -1,5 +1,6 @@
 import { MarkerType } from '@xyflow/react';
 import type { EdgePreview, Preview } from '../../domain/preview';
+import { inReadingOrder } from '../../domain/readingOrder';
 import type { SearchResult } from '../../domain/search';
 import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
 import { EFFECT_STAGGER_MS } from '../../feedback/effects';
@@ -36,7 +37,13 @@ export interface ViewState {
   showMatchesOnly: boolean;
 }
 
-/** The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them. */
+/**
+ * The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them.
+ *
+ * They come in the order they read on the canvas, row by row, because React Flow puts
+ * nodes in the page in the order it gets them, and that is the order Tab moves through
+ * them in.
+ */
 export function toFlowNodes(
   tree: TreeState,
   {
@@ -50,7 +57,7 @@ export function toFlowNodes(
     showMatchesOnly,
   }: ViewState,
 ): SkillFlowNode[] {
-  return Object.values(tree.skills).map((skill) => {
+  return inReadingOrder(Object.values(tree.skills)).map((skill) => {
     const status = statuses[skill.id] ?? 'locked';
     const effect = effects.nodes[skill.id];
     return {

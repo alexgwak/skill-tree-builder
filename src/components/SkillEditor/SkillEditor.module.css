@@ -52,6 +52,32 @@
 }
 
 @layer components {
+  /* Out of sight until it has focus, then over the corner of the toolbar. */
+  .skipLink {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--shape-radius);
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+    font-weight: 600;
+    translate: 0 calc(-100% - var(--space-4));
+  }
+
+  .skipLink:focus {
+    translate: none;
+  }
+
+  /*
+   * The skip link moves focus to the canvas's landmark, so the next Tab reaches the first
+   * skill. The landmark itself can't be used, so it shows no focus outline.
+   */
+  .main:focus {
+    outline: none;
+  }
+
   /* The skills a confirmation lists; long lists scroll inside the dialog. */
   .dialogList {
     max-block-size: 12rem;

@@ -44,6 +44,19 @@ describe('toFlowNodes', () => {
     ]);
   });
 
+  it('lists the nodes in the order they read on the canvas, which Tab follows', () => {
+    // Added a, b, c, but laid out with c first, then b and a side by side below it.
+    const moved = {
+      ...tree,
+      skills: {
+        a: { ...tree.skills.a!, position: { x: 200, y: 150 } },
+        b: { ...tree.skills.b!, position: { x: 0, y: 160 } },
+        c: { ...tree.skills.c!, position: { x: 100, y: 0 } },
+      },
+    };
+    expect(toFlowNodes(moved, view).map((node) => node.id)).toEqual(['c', 'b', 'a']);
+  });
+
   it('names each node with its skill and status, for screen readers', () => {
     expect(toFlowNodes(tree, view).map((node) => node.ariaLabel)).toEqual([
       'a, Unlocked',
