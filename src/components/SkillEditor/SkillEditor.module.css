@@ -18,7 +18,9 @@
     grid-area: toolbar;
   }
 
+  /* Positions the toasts, which sit at the top of the canvas. */
   .main {
+    position: relative;
     grid-area: canvas;
     min-block-size: 0;
     min-inline-size: 0;
@@ -27,6 +29,25 @@
   .editor > aside {
     grid-area: panel;
     min-block-size: 0;
+  }
+
+  /*
+   * Small screens: one column, with the details panel as a sheet along the bottom. The
+   * sheet takes its own row rather than covering the canvas, so it never hides a skill.
+   * When the screen is too short for everything (a small phone held sideways, or a page
+   * zoomed in), the canvas keeps a usable height and the page scrolls instead.
+   */
+  @media (max-width: 48rem) {
+    .editor {
+      grid-template-rows: auto minmax(12rem, 1fr) auto;
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        'toolbar'
+        'canvas'
+        'panel';
+      block-size: auto;
+      min-block-size: 100dvh;
+    }
   }
 }
 

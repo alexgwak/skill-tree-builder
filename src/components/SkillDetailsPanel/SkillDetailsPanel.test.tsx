@@ -39,6 +39,8 @@ function renderPanel(selectedId: SkillId | null) {
   return { onSelectSkill, onActivate, onPreview, onEdit, onDelete, user: userEvent.setup() };
 }
 
+const toggleButton = () => screen.getByText('Details').closest('button')!;
+
 describe('SkillDetailsPanel', () => {
   it('asks for a selection when nothing is selected', () => {
     renderPanel(null);
@@ -116,5 +118,33 @@ describe('SkillDetailsPanel', () => {
     expect(onPreview).toHaveBeenLastCalledWith('focus', { type: 'delete', id: 'b' });
     remove.blur();
     expect(onPreview).toHaveBeenLastCalledWith('focus', null);
+  });
+
+  // The toggle is only shown on small screens, where the panel is a sheet. jsdom applies
+  // no media queries, so here it is hidden as on a large screen, and found by its text.
+  it('collapses to its heading, and opens again when another skill is selected', async () => {
+    const props = {
+      tree,
+      onSelectSkill: vi.fn(),
+      onActivate: vi.fn(),
+      onPreview: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn(),
+    };
+    const user = userEvent.setup();
+    const { rerender } = render(<SkillDetailsPanel {...props} selectedId="b" />);
+    const panel = screen.getByRole('complementary', { name: 'b' });
+    const toggle = toggleButton();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).toHaveAttribute('data-collapsed');
+    // The skill's name stays in view.
+    expect(screen.getByRole('heading', { name: 'b' })).toBeInTheDocument();
+
+    rerender(<SkillDetailsPanel {...props} selectedId="c" />);
+    expect(toggleButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('complementary', { name: 'c' })).not.toHaveAttribute('data-collapsed');
   });
 });

@@ -1,12 +1,16 @@
 import { useReactFlow, useStoreApi } from '@xyflow/react';
 import { useCallback } from 'react';
 import type { Position, SkillId } from '../../domain/types';
+import { panToInclude } from './viewport';
 
 /** How long panning to a skill takes, unless the user prefers reduced motion. */
 const PAN_DURATION_MS = 300;
 
 /** How many animation frames to wait for a new node to be measured and shown. */
 const MAX_FRAMES = 30;
+
+/** How far inside the canvas's edges `keepSkillInView` brings a skill, in pixels. */
+const VIEW_MARGIN = 16;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -29,9 +33,19 @@ function findNodeElement(id: SkillId): HTMLElement | undefined {
  *   that was just added isn't shown until React Flow has measured it, so this waits for it
  *   for a few frames.
  * - `fitSkills(ids)`: pans and zooms so the given skills fill the view, never past 100%.
+ * - `keepSkillInView(id)`: pans the least it can to show a skill whole, if it isn't. Focus
+ *   stays where it is.
  */
 export function useCanvasNavigation() {
-  const { screenToFlowPosition, setCenter, getZoom, getInternalNode, fitView } = useReactFlow();
+  const {
+    screenToFlowPosition,
+    setCenter,
+    getZoom,
+    getInternalNode,
+    fitView,
+    getViewport,
+    setViewport,
+  } = useReactFlow();
   const store = useStoreApi();
 
   const getViewCenter = useCallback((): Position => {
@@ -88,5 +102,27 @@ export function useCanvasNavigation() {
     [fitView],
   );
 
-  return { getViewCenter, revealSkill, fitSkills };
+  const keepSkillInView = useCallback(
+    (id: SkillId) => {
+      const node = getInternalNode(id);
+      const { width, height } = store.getState();
+      const nodeWidth = node?.measured.width;
+      const nodeHeight = node?.measured.height;
+      if (!node || !nodeWidth || !nodeHeight || !width || !height) {
+        return;
+      }
+      const next = panToInclude(
+        { ...node.internals.positionAbsolute, width: nodeWidth, height: nodeHeight },
+        getViewport(),
+        { width, height },
+        VIEW_MARGIN,
+      );
+      if (next) {
+        void setViewport(next, { duration: prefersReducedMotion() ? 0 : PAN_DURATION_MS });
+      }
+    },
+    [getInternalNode, store, getViewport, setViewport],
+  );
+
+  return { getViewCenter, revealSkill, fitSkills, keepSkillInView };
 }

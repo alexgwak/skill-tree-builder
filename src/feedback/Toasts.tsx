@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Icon, type IconName } from '../components/Icon/Icon';
 import type { Tone } from './notices';
 import styles from './Toasts.module.css';
+import { useToasts } from './useFeedback';
 
 /** How long a toast stays, not counting time with the pointer over it or focus in it. */
 export const TOAST_DURATION_MS = 6000;
@@ -25,8 +26,8 @@ interface ToastsProps {
 }
 
 /**
- * Short messages along the bottom of the screen. Screen readers already heard each one
- * through the live region, so this list isn't live itself.
+ * Short messages, stacked at the top of the nearest positioned container. Screen
+ * readers already heard each one through the live region, so this list isn't live itself.
  *
  * Each toast has a close button, and goes away by itself after `TOAST_DURATION_MS`. The
  * time is kept by a CSS animation, which the stylesheet pauses while the pointer is over
@@ -74,4 +75,14 @@ export function Toasts({ toasts, onDismiss }: ToastsProps) {
       </ol>
     </section>
   );
+}
+
+/**
+ * The `FeedbackProvider`'s toasts. The app places this where toasts cover the least: at
+ * the top of the canvas, clear of the toolbar, the details panel and the zoom controls.
+ * On larger screens they sit in its top right corner; on small ones, centered.
+ */
+export function ToastOutlet() {
+  const { toasts, dismiss } = useToasts();
+  return <Toasts toasts={toasts} onDismiss={dismiss} />;
 }

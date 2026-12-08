@@ -1,14 +1,25 @@
 @layer components {
-  /* Centered along the bottom of the screen, above the canvas but below open dialogs. */
+  /*
+   * In the top right corner of the container the app puts them in (the canvas), above it
+   * but below open dialogs: away from the zoom controls in the bottom left, and from the
+   * top left, where a tree usually starts.
+   */
   .region {
-    position: fixed;
+    position: absolute;
     z-index: 10;
-    inset-block-end: var(--space-4);
+    inset-block-start: var(--space-3);
     inset-inline: 0;
     display: flex;
-    justify-content: center;
-    padding-inline: var(--space-4);
+    justify-content: flex-end;
+    padding-inline: var(--space-3);
     pointer-events: none;
+  }
+
+  /* Small screens: centered, nearly as wide as the screen. */
+  @media (max-width: 48rem) {
+    .region {
+      justify-content: center;
+    }
   }
 
   .list {

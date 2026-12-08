@@ -66,4 +66,21 @@
     font-size: 0.875rem;
     white-space: nowrap;
   }
+
+  /* Small screens: the field fills its row, and the count and filter wrap below it. */
+  @media (max-width: 48rem) {
+    .search {
+      flex-wrap: wrap;
+      inline-size: 100%;
+      gap: var(--space-1) var(--space-2);
+    }
+
+    .field {
+      flex: 1 1 10rem;
+    }
+
+    .input {
+      inline-size: 100%;
+    }
+  }
 }

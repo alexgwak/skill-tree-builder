@@ -5,9 +5,11 @@ import {
   FeedbackContext,
   FeedbackSettingsContext,
   NO_ACTIVE_EFFECTS,
+  ToastsContext,
   type ActiveEffects,
   type FeedbackSettingsValue,
   type ReportFeedback,
+  type ToastsValue,
 } from './FeedbackContext';
 import { feedbackService, type FeedbackService } from './feedbackService';
 import {
@@ -18,7 +20,7 @@ import {
 import { LiveRegion, type Announcement } from './LiveRegion';
 import { describeEvent } from './notices';
 import { cueOf } from './sounds';
-import { Toasts, type Toast } from './Toasts';
+import type { Toast } from './Toasts';
 
 /** Older toasts make way once there are more than this. */
 const MAX_TOASTS = 3;
@@ -119,14 +121,18 @@ export function FeedbackProvider({ children, service = feedbackService }: Feedba
   const dismiss = useCallback((id: number) => {
     setToasts((previous) => previous.filter((toast) => toast.id !== id));
   }, []);
+  const toastsValue = useMemo<ToastsValue>(() => ({ toasts, dismiss }), [toasts, dismiss]);
 
+  // The toasts are shown by a `ToastOutlet`, which the app places where they cover the
+  // least. The live region has no looks, so it can go anywhere.
   return (
     <FeedbackContext value={report}>
       <FeedbackSettingsContext value={settingsValue}>
-        <ActiveEffectsContext value={effects}>{children}</ActiveEffectsContext>
+        <ActiveEffectsContext value={effects}>
+          <ToastsContext value={toastsValue}>{children}</ToastsContext>
+        </ActiveEffectsContext>
       </FeedbackSettingsContext>
       <LiveRegion announcement={announcement} />
-      <Toasts toasts={toasts} onDismiss={dismiss} />
     </FeedbackContext>
   );
 }

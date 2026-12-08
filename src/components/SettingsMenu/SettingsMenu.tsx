@@ -21,7 +21,8 @@ export function SettingsMenu() {
     <>
       <Button onClick={() => setOpen(true)}>
         <Icon name="settings" />
-        Settings
+        {/* Only the icon shows on small screens; the name is still read out. */}
+        <span className="visually-hidden-small">Settings</span>
       </Button>
       {open && <SettingsDialog onClose={() => setOpen(false)} />}
     </>

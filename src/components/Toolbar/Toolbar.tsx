@@ -14,7 +14,10 @@ interface ToolbarProps {
   search?: ReactNode;
 }
 
-/** The bar across the top: the app's name, progress, search, and actions on the whole tree. */
+/**
+ * The bar across the top: the app's name, progress, search, and actions on the whole tree.
+ * On small screens it takes two rows: the name and actions, then progress and search.
+ */
 export function Toolbar({ onAddSkill, addSkillRef, progress, search }: ToolbarProps) {
   const { unlocked, total } = progress;
   const complete = total > 0 && unlocked === total;
@@ -29,10 +32,15 @@ export function Toolbar({ onAddSkill, addSkillRef, progress, search }: ToolbarPr
           <span key={unlocked} className={styles.count}>
             {unlocked}
           </span>
-          &nbsp;of {total} {total === 1 ? 'skill' : 'skills'} unlocked
+          {/* Small screens show "2 of 5 unlocked"; screen readers always hear the noun. */}
+          <span>
+            &nbsp;of {total}{' '}
+            <span className="visually-hidden-small">{total === 1 ? 'skill' : 'skills'} </span>
+            unlocked
+          </span>
         </p>
       )}
-      {search}
+      {search && <div className={styles.search}>{search}</div>}
       <div className={styles.actions}>
         <Button ref={addSkillRef} variant="primary" onClick={onAddSkill}>
           <Icon name="plus" />

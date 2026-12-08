@@ -64,4 +64,29 @@
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
+
+  /*
+   * Read by screen readers, but not shown. `display: none` would hide it from them too.
+   * The `-small` version applies only on small screens (below 48rem, the same breakpoint
+   * as the layout), such as for a button that shows only its icon there.
+   */
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 48rem) {
+    .visually-hidden-small {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
 }

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { saveTree } from '../domain/persistence';
 import type { TreeState } from '../domain/types';
 import { FeedbackProvider } from '../feedback/FeedbackProvider';
+import { ToastOutlet } from '../feedback/Toasts';
 import { buildTree } from '../test/treeBuilders';
 import { SkillTreeProvider } from './SkillTreeProvider';
 import { useSkillTree } from './useSkillTree';
@@ -13,6 +14,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return (
     <FeedbackProvider>
       <SkillTreeProvider>{children}</SkillTreeProvider>
+      <ToastOutlet />
     </FeedbackProvider>
   );
 }
