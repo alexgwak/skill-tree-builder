@@ -1,6 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { NodePreview } from '../../domain/preview';
+import type { SearchState } from '../../domain/search';
 import type { SkillStatus } from '../../domain/types';
 import type { NodeEffect } from '../../feedback/effects';
 import { Icon } from '../Icon/Icon';
@@ -12,6 +13,8 @@ export type SkillNodeData = {
   status: SkillStatus;
   /** How the action the user is about to take would affect this skill, if at all. */
   preview?: NodePreview | undefined;
+  /** How the skill relates to the search, while there is one. */
+  search?: SearchState | undefined;
   /**
    * An animation playing after something happened to the skill. `delayMs` staggers it
    * along a chain; a new `key` starts it over, even if it is the same animation.
@@ -24,14 +27,15 @@ export type SkillFlowNode = Node<SkillNodeData, 'skill'>;
 /**
  * A skill on the canvas. Its status is shown three ways, never by color alone: an icon,
  * a text label, and the border style (dashed while locked). A preview adds an outline and
- * a badge with its own icon.
+ * a badge with its own icon. A search outlines matches and fades out skills off their
+ * paths.
  *
  * The node only describes its state through data attributes (`data-status`,
- * `data-preview`, `data-effect`); how each state looks and moves is up to the stylesheet,
+ * `data-search`, `data-preview`, `data-effect`); how each state looks and moves is up to the stylesheet,
  * so a skin can restyle it without touching this component.
  */
 function SkillNodeView({ data }: NodeProps<SkillFlowNode>) {
-  const { name, status, preview, effect } = data;
+  const { name, status, preview, search, effect } = data;
   const ref = useRef<HTMLDivElement>(null);
 
   // A CSS animation only starts when its rule starts to apply. When the same effect plays
@@ -55,6 +59,7 @@ function SkillNodeView({ data }: NodeProps<SkillFlowNode>) {
       ref={ref}
       className={styles.node}
       data-status={status}
+      data-search={search}
       data-preview={preview}
       data-effect={effect?.name}
       style={style}

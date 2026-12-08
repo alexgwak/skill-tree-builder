@@ -344,3 +344,59 @@ describe('previews', () => {
     expect(previews()).toEqual({ a: 'relock', b: 'relock' });
   });
 });
+
+describe('searching', () => {
+  // a → b → c, and d on its own.
+  const searchTree = () =>
+    buildTree({
+      skills: ['a', 'b', 'c', 'd'],
+      edges: [
+        ['a', 'b'],
+        ['b', 'c'],
+      ],
+    });
+  const searchState = (name: string) =>
+    screen
+      .getByRole('group', { name: new RegExp(`^${name},`) })
+      .querySelector('[data-search]')
+      ?.getAttribute('data-search') ?? null;
+
+  it('highlights matches and their paths, and fades the rest', async () => {
+    saveTree(searchTree());
+    const { user } = renderApp();
+    await screen.findByRole('group', { name: 'a, Available' });
+    await user.type(screen.getByRole('searchbox', { name: 'Search skills' }), 'b');
+
+    await waitFor(() => expect(searchState('b')).toBe('match'));
+    expect(searchState('a')).toBe('path');
+    expect(searchState('c')).toBe('dimmed');
+    expect(searchState('d')).toBe('dimmed');
+    expect(screen.getByText('1 match')).toBeInTheDocument();
+  });
+
+  it('announces the match count once typing pauses', async () => {
+    saveTree(searchTree());
+    const { user } = renderApp();
+    await screen.findByRole('group', { name: 'a, Available' });
+    await user.type(screen.getByRole('searchbox'), 'zz');
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('No skills match.'));
+  });
+
+  it('goes to the first match with Enter, and clears with Escape', async () => {
+    saveTree(searchTree());
+    const { user } = renderApp();
+    await screen.findByRole('group', { name: 'a, Available' });
+    const field = screen.getByRole('searchbox');
+    await user.type(field, 'c{Enter}');
+
+    const c = screen.getByRole('group', { name: 'c, Locked' });
+    await waitFor(() => expect(c).toHaveFocus());
+    expect(c).toHaveClass('selected');
+
+    await user.click(field);
+    await user.keyboard('{Escape}');
+    expect(field).toHaveValue('');
+    await waitFor(() => expect(searchState('d')).toBeNull());
+  });
+});

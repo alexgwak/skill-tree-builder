@@ -114,6 +114,20 @@ describe('describeEvent', () => {
     ).toBe('a is already a prerequisite of b.');
   });
 
+  it('counts the skills matching a search', () => {
+    expect(describeEvent(tree, { type: 'search/matched', count: 0 }).message).toBe(
+      'No skills match.',
+    );
+    expect(describeEvent(tree, { type: 'search/matched', count: 1 }).message).toBe(
+      '1 skill matches.',
+    );
+    expect(describeEvent(tree, { type: 'search/matched', count: 3 })).toEqual({
+      message: '3 skills match.',
+      tone: 'info',
+      toast: false,
+    });
+  });
+
   it.each([
     ['tree/load-failed', 'error'],
     ['tree/repaired', 'warning'],

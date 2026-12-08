@@ -5,8 +5,9 @@
     --node-border: var(--color-node-available-border);
     --node-text: var(--color-node-available-text);
 
-    /* The selection and preview rings; each is drawn only when set. */
+    /* The selection, search and preview rings; each is drawn only when set. */
     --node-selected-ring: 0 0 transparent;
+    --node-search-ring: 0 0 transparent;
     --node-preview-ring: 0 0 transparent;
 
     position: relative;
@@ -21,7 +22,7 @@
     color: var(--node-text);
     font-size: 0.875rem;
     line-height: 1.3;
-    box-shadow: var(--node-selected-ring), var(--node-preview-ring);
+    box-shadow: var(--node-selected-ring), var(--node-preview-ring), var(--node-search-ring);
     transition: scale var(--motion-duration-fast) var(--motion-ease-out);
   }
 
@@ -42,6 +43,22 @@
     --node-bg: var(--color-node-unlocked-bg);
     --node-border: var(--color-node-unlocked-border);
     --node-text: var(--color-node-unlocked-text);
+  }
+
+  /*
+   * A search fades out the skills off every match's path: their colors give way to the
+   * dimmed ones, which still meet contrast minimums. Status keeps showing through the
+   * icon, the label and the border style.
+   */
+  .node[data-search='dimmed'] {
+    --node-bg: var(--color-node-dimmed-bg);
+    --node-border: var(--color-node-dimmed-border);
+    --node-text: var(--color-node-dimmed-text);
+  }
+
+  /* A match gets a ring in the search color, set apart from the node by a gap. */
+  .node[data-search='match'] {
+    --node-search-ring: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-search-match);
   }
 
   /* React Flow marks the selected node's wrapper; a selected node gets a heavier border. */

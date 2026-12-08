@@ -1,0 +1,60 @@
+@layer components {
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .field {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .icon {
+    position: absolute;
+    inset-inline-start: var(--space-2);
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+
+  .input {
+    inline-size: 14rem;
+    min-block-size: 2.25rem;
+    padding: var(--space-1) 2rem var(--space-1) 2rem;
+    border: var(--shape-border-width) solid var(--color-border);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface);
+  }
+
+  /* The field has its own clear button, which works in every browser. */
+  .input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .clear {
+    position: absolute;
+    inset-inline-end: var(--space-1);
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--shape-radius);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .clear:hover {
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+  }
+
+  .count {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}

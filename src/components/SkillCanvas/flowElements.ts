@@ -1,9 +1,10 @@
 import { MarkerType } from '@xyflow/react';
 import type { EdgePreview, Preview } from '../../domain/preview';
+import type { SearchResult } from '../../domain/search';
 import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
 import { EFFECT_STAGGER_MS } from '../../feedback/effects';
 import type { ActiveEffects } from '../../feedback/FeedbackContext';
-import type { SkillEdgeState, SkillFlowEdge } from '../SkillEdge/SkillEdge';
+import type { EdgeSearchState, SkillEdgeState, SkillFlowEdge } from '../SkillEdge/SkillEdge';
 import type { SkillFlowNode } from '../SkillNode/SkillNode';
 import { STATUS_LABELS } from '../statusDisplay';
 
@@ -29,12 +30,14 @@ export interface ViewState {
   describedBy: (id: SkillId) => string;
   /** Animations playing after something happened. */
   effects: ActiveEffects;
+  /** The search's result, or `null` when there is no search. */
+  search: SearchResult | null;
 }
 
 /** The tree's skills as React Flow nodes. React Flow only renders them; the tree owns them. */
 export function toFlowNodes(
   tree: TreeState,
-  { statuses, sizes, selectedId, preview, describedBy, effects }: ViewState,
+  { statuses, sizes, selectedId, preview, describedBy, effects, search }: ViewState,
 ): SkillFlowNode[] {
   return Object.values(tree.skills).map((skill) => {
     const status = statuses[skill.id] ?? 'locked';
@@ -47,6 +50,7 @@ export function toFlowNodes(
         name: skill.name,
         status,
         preview: preview.nodes[skill.id],
+        search: search?.skills[skill.id],
         effect: effect && {
           name: effect.effect,
           delayMs: effect.order * EFFECT_STAGGER_MS,
@@ -66,33 +70,58 @@ export function toFlowNodes(
 }
 
 /** The arrowhead color for each way an edge can look. */
-export type ArrowColors = Record<SkillEdgeState | EdgePreview, string>;
+export type ArrowColors = Record<SkillEdgeState | EdgePreview | EdgeSearchState, string>;
+
+/** How a search shows an edge: on a match's path, or faded out with everything else. */
+function edgeSearchState(search: SearchResult | null, id: string): EdgeSearchState | undefined {
+  if (!search) {
+    return undefined;
+  }
+  return search.edges.has(id) ? 'highlight' : 'dimmed';
+}
+
+/** View state the edges need. */
+export interface EdgeViewState {
+  /**
+   * Arrowheads are drawn by React Flow outside the edge, so they can't follow the edge's
+   * stylesheet; these give them the matching color.
+   */
+  arrowColors: ArrowColors;
+  preview: Preview;
+  effects: ActiveEffects;
+  search: SearchResult | null;
+}
 
 /**
  * The tree's prerequisites as React Flow edges, pointing from prerequisite to dependent.
- *
- * Arrowheads are drawn by React Flow outside the edge, so they can't follow the edge's
- * stylesheet; `arrowColors` gives them the matching color. A preview wins over the state.
- * `effects` are the animations playing on edges.
+ * For the arrowhead's color, a preview wins over the search, and the search over the
+ * edge's own state.
  */
 export function toFlowEdges(
   tree: TreeState,
-  arrowColors: ArrowColors,
-  preview: Preview,
-  effects: ActiveEffects,
+  { arrowColors, preview, effects, search }: EdgeViewState,
 ): SkillFlowEdge[] {
   return tree.prerequisites.map((prerequisite) => {
     const state: SkillEdgeState = tree.skills[prerequisite.source]?.unlocked
       ? 'unlocked'
       : 'default';
     const edgePreview = preview.edges[prerequisite.id];
+    const edgeSearch = edgeSearchState(search, prerequisite.id);
     return {
       id: prerequisite.id,
       type: 'skill',
       source: prerequisite.source,
       target: prerequisite.target,
-      data: { state, preview: edgePreview, effect: effects.edges[prerequisite.id] },
-      markerEnd: { type: MarkerType.ArrowClosed, color: arrowColors[edgePreview ?? state] },
+      data: {
+        state,
+        preview: edgePreview,
+        search: edgeSearch,
+        effect: effects.edges[prerequisite.id],
+      },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: arrowColors[edgePreview ?? edgeSearch ?? state],
+      },
       // Edges are edited through the skills they connect, not selected on the canvas.
       selectable: false,
       focusable: false,

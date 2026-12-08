@@ -10,11 +10,13 @@ import { useCanvasNavigation } from '../SkillCanvas/useCanvasNavigation';
 import { SkillDetailsPanel } from '../SkillDetailsPanel/SkillDetailsPanel';
 import { SkillForm } from '../SkillForm/SkillForm';
 import type { SkillFormResult } from '../SkillForm/skillFormValues';
+import { SearchBar } from '../SearchBar/SearchBar';
 import { Toolbar } from '../Toolbar/Toolbar';
 import { findNeighbor } from './neighbor';
 import { placeNewSkill } from './placement';
 import styles from './SkillEditor.module.css';
 import { usePreview } from './usePreview';
+import { useSkillSearch } from './useSkillSearch';
 
 /** Which dialog is open, if any. */
 type DialogState =
@@ -35,7 +37,8 @@ function describeDeletion(name: string, connections: number): string {
 
 /**
  * The editing screen: toolbar, canvas, details panel and dialogs. It owns the editor's UI
- * state, which isn't saved: the selected skill, the open dialog and the previewed action.
+ * state, which isn't saved: the selected skill, the open dialog, the previewed action and
+ * the search.
  * Must be used inside a `ReactFlowProvider`, so the toolbar and dialogs can move the canvas.
  */
 export function SkillEditor() {
@@ -45,6 +48,7 @@ export function SkillEditor() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const { getViewCenter, revealSkill } = useCanvasNavigation();
   const addSkillRef = useRef<HTMLButtonElement>(null);
+  const search = useSkillSearch(tree);
 
   // The action to preview: the open dialog's, else what the pointer is on, else what has
   // focus. A dialog's preview shows straight away; the others after a short delay.
@@ -124,6 +128,14 @@ export function SkillEditor() {
     revealSkill(id);
   };
 
+  /** Enter in the search field: selects the first match and moves focus to it. */
+  const goToFirstMatch = () => {
+    const id = search.firstMatch();
+    if (id) {
+      selectSkill(id);
+    }
+  };
+
   /**
    * Deletes the skill and its connections, then selects a neighboring skill and moves focus
    * to it, or to Add skill if the tree is now empty.
@@ -165,6 +177,14 @@ export function SkillEditor() {
         onAddSkill={() => setDialog({ type: 'create' })}
         addSkillRef={addSkillRef}
         progress={progress}
+        search={
+          <SearchBar
+            query={search.query}
+            onQueryChange={search.setQuery}
+            matchCount={search.result?.matches.length ?? null}
+            onSubmit={goToFirstMatch}
+          />
+        }
       />
       <main className={styles.main}>
         <SkillCanvas
@@ -174,6 +194,7 @@ export function SkillEditor() {
           preview={preview}
           onPreview={requestPreview}
           onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
+          search={search.result}
         />
       </main>
       <SkillDetailsPanel

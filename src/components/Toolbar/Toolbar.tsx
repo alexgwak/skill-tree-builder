@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
 import { SettingsMenu } from '../SettingsMenu/SettingsMenu';
@@ -10,10 +10,12 @@ interface ToolbarProps {
   addSkillRef?: Ref<HTMLButtonElement>;
   /** How many skills are unlocked, out of how many. */
   progress: { unlocked: number; total: number };
+  /** The search field, shown before the actions. */
+  search?: ReactNode;
 }
 
-/** The bar across the top: the app's name, progress, and actions on the whole tree. */
-export function Toolbar({ onAddSkill, addSkillRef, progress }: ToolbarProps) {
+/** The bar across the top: the app's name, progress, search, and actions on the whole tree. */
+export function Toolbar({ onAddSkill, addSkillRef, progress, search }: ToolbarProps) {
   const { unlocked, total } = progress;
   const complete = total > 0 && unlocked === total;
   return (
@@ -30,6 +32,7 @@ export function Toolbar({ onAddSkill, addSkillRef, progress }: ToolbarProps) {
           &nbsp;of {total} {total === 1 ? 'skill' : 'skills'} unlocked
         </p>
       )}
+      {search}
       <div className={styles.actions}>
         <Button ref={addSkillRef} variant="primary" onClick={onAddSkill}>
           <Icon name="plus" />

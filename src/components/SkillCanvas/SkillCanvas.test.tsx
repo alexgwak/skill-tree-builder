@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadTree, saveTree } from '../../domain/persistence';
 import type { PreviewIntent } from '../../domain/preview';
+import { searchSkills, type SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
 import { FeedbackProvider } from '../../feedback/FeedbackProvider';
 import { SkillTreeProvider } from '../../state/SkillTreeProvider';
@@ -13,7 +14,7 @@ import { buildTree } from '../../test/treeBuilders';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { SkillCanvas, type SkillCanvasProps } from './SkillCanvas';
 
-type HarnessProps = Pick<SkillCanvasProps, 'onActivate' | 'preview' | 'onPreview'>;
+type HarnessProps = Pick<SkillCanvasProps, 'onActivate' | 'preview' | 'onPreview' | 'search'>;
 
 /** The canvas with its selection held in state, as the editor holds it. */
 function CanvasWithSelection(props: HarnessProps) {
@@ -28,7 +29,7 @@ function CanvasWithSelection(props: HarnessProps) {
   );
 }
 
-function renderCanvas(preview: PreviewIntent | null = null) {
+function renderCanvas(preview: PreviewIntent | null = null, search: SearchResult | null = null) {
   const onActivate = vi.fn();
   const onPreview = vi.fn();
   render(
@@ -36,7 +37,12 @@ function renderCanvas(preview: PreviewIntent | null = null) {
       <FeedbackProvider>
         <SkillTreeProvider>
           <ReactFlowProvider>
-            <CanvasWithSelection onActivate={onActivate} preview={preview} onPreview={onPreview} />
+            <CanvasWithSelection
+              onActivate={onActivate}
+              preview={preview}
+              onPreview={onPreview}
+              search={search}
+            />
           </ReactFlowProvider>
         </SkillTreeProvider>
       </FeedbackProvider>
@@ -182,6 +188,25 @@ describe('SkillCanvas', () => {
     expect(document.querySelector('.react-flow__edge-path')).toHaveAttribute(
       'data-preview',
       'remove',
+    );
+  });
+
+  it('shows the search on skills and edges, and tells screen readers which skills match', async () => {
+    const tree = buildTree({ skills: ['a', 'b', 'c'], edges: [['a', 'b']] });
+    saveTree(tree);
+    renderCanvas(null, searchSkills(tree, 'b'));
+
+    const b = await screen.findByRole('group', { name: 'b, Locked' });
+    expect(b.querySelector('[data-search]')).toHaveAttribute('data-search', 'match');
+    expect(b).toHaveAccessibleDescription(
+      /^0 of 1 prerequisite unlocked\. Unlock a first\. Matches the search\. Enter/,
+    );
+    const c = screen.getByRole('group', { name: 'c, Available' });
+    expect(c.querySelector('[data-search]')).toHaveAttribute('data-search', 'dimmed');
+    expect(c).not.toHaveAccessibleDescription(/Matches the search/);
+    expect(document.querySelector('.react-flow__edge-path')).toHaveAttribute(
+      'data-search',
+      'highlight',
     );
   });
 

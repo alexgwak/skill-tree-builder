@@ -90,6 +90,12 @@ export function describeEvent(tree: TreeState, event: FeedbackEvent): Notice {
             toast: true,
           };
     }
+    case 'search/matched':
+      return status(
+        event.count === 0
+          ? 'No skills match.'
+          : `${event.count} ${plural(event.count, 'skill matches', 'skills match')}.`,
+      );
     case 'tree/load-failed':
       return {
         message: 'The saved skill tree couldn’t be read, so a new tree was started.',

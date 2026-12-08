@@ -25,6 +25,7 @@ import {
 } from 'react';
 import { getStatuses, validateConnection } from '../../domain/graph';
 import { getPreview, type PreviewIntent } from '../../domain/preview';
+import type { SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
 import { useActiveEffects } from '../../feedback/useFeedback';
 import { useSkillTree } from '../../state/useSkillTree';
@@ -96,6 +97,8 @@ export interface SkillCanvasProps {
   onPreview: (source: PreviewSource, intent: PreviewIntent | null) => void;
   /** Delete or Backspace on a focused skill asks to delete it; the editor confirms first. */
   onDeleteRequest: (id: SkillId) => void;
+  /** The search's result, or `null` when there is no search. */
+  search: SearchResult | null;
 }
 
 /**
@@ -114,6 +117,7 @@ export function SkillCanvas({
   preview,
   onPreview,
   onDeleteRequest,
+  search,
 }: SkillCanvasProps) {
   const tree = useSkillTree();
   const actions = useSkillTreeActions();
@@ -123,6 +127,7 @@ export function SkillCanvas({
   const pressRef = useRef<Press | null>(null);
   const descriptionId = useId();
   const instructionsId = `${descriptionId}-instructions`;
+  const matchNoteId = `${descriptionId}-match`;
 
   // While a prerequisite is dragged onto a skill, its consequences show straight away.
   const connecting = useConnection(selectConnection);
@@ -139,10 +144,25 @@ export function SkillCanvas({
         sizes,
         selectedId,
         preview: previewed,
-        describedBy: (id) => `${descriptionId}-${id} ${instructionsId}`,
+        describedBy: (id) =>
+          search?.skills[id] === 'match'
+            ? `${descriptionId}-${id} ${matchNoteId} ${instructionsId}`
+            : `${descriptionId}-${id} ${instructionsId}`,
         effects,
+        search,
       }),
-    [tree, statuses, sizes, selectedId, previewed, descriptionId, instructionsId, effects],
+    [
+      tree,
+      statuses,
+      sizes,
+      selectedId,
+      previewed,
+      descriptionId,
+      instructionsId,
+      matchNoteId,
+      effects,
+      search,
+    ],
   );
   const descriptions = useMemo(
     () =>
@@ -159,12 +179,13 @@ export function SkillCanvas({
       relock: color.previewRelock,
       remove: color.previewRemove,
       highlight: color.edgeHighlight,
+      dimmed: color.edgeDimmed,
     }),
     [color],
   );
   const edges = useMemo(
-    () => toFlowEdges(tree, arrowColors, previewed, effects),
-    [tree, arrowColors, previewed, effects],
+    () => toFlowEdges(tree, { arrowColors, preview: previewed, effects, search }),
+    [tree, arrowColors, previewed, effects, search],
   );
 
   const onNodesChange = useCallback(
@@ -307,6 +328,7 @@ export function SkillCanvas({
       </ReactFlow>
       {/* Read by screen readers through each skill's aria-describedby; never shown. */}
       <div hidden>
+        <p id={matchNoteId}>Matches the search.</p>
         <p id={instructionsId}>
           Enter or Space unlocks or re-locks the skill. Arrow keys move it, and Delete removes it.
         </p>
