@@ -104,6 +104,10 @@ describe('editing a skill', () => {
     expect(within(panel).getByRole('button', { name: 'c, Available' })).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'a, Unlocked' })).toBeNull();
     expect(editButton).toHaveFocus();
+    // The re-lock is explained, under the skill's new name.
+    expect(screen.getByRole('region', { name: 'Notifications' })).toHaveTextContent(
+      'Skill B was re-locked: c is now required.',
+    );
   });
 
   it('changes nothing when cancelled', async () => {
@@ -207,6 +211,7 @@ describe('unlocking and re-locking', () => {
 
     expect(screen.getByRole('group', { name: 'b, Unlocked' })).toHaveFocus();
     expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Unlocked b. c is now available.');
   });
 
   it('keeps focus on the panel button as it changes from Unlock to Re-lock', async () => {
@@ -219,14 +224,16 @@ describe('unlocking and re-locking', () => {
     expect(screen.getByRole('button', { name: 'Re-lock' })).toHaveFocus();
   });
 
-  it('leaves a locked skill locked', async () => {
+  it('leaves a locked skill locked, and says what it needs', async () => {
     saveTree(chain(['a']));
     const { user } = renderApp();
     await selectNode('c, Locked');
     await user.keyboard('{Enter}');
 
-    expect(screen.getByRole('group', { name: 'c, Locked' })).toBeInTheDocument();
-    expect(screen.getByText('Unlock b first.')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'c, Locked' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('c is locked. Unlock b first.');
+    const notifications = screen.getByRole('region', { name: 'Notifications' });
+    expect(notifications).toHaveTextContent('c is locked. Unlock b first.');
   });
 
   it('re-locks a skill straight away when nothing depends on it', async () => {
@@ -255,6 +262,9 @@ describe('unlocking and re-locking', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('group', { name: 'a, Available' })).toHaveFocus();
     expect(screen.getByRole('group', { name: 'b, Locked' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Re-locked a and 1 skill that depends on it.',
+    );
   });
 
   it('changes nothing when the re-lock is cancelled', async () => {

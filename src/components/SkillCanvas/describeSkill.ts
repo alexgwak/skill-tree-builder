@@ -5,16 +5,7 @@ import {
   getRelockCascade,
 } from '../../domain/graph';
 import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
-import { formatList } from '../formatList';
-
-/** How many names a description lists before summing up the rest. */
-const MAX_NAMES = 5;
-
-function names(tree: TreeState, ids: SkillId[]): string {
-  const listed = ids.slice(0, MAX_NAMES).map((id) => tree.skills[id]?.name ?? id);
-  const rest = ids.length - listed.length;
-  return formatList(rest > 0 ? [...listed, `${rest} more`] : listed);
-}
+import { formatSkillNames } from '../formatList';
 
 /**
  * What a screen reader hears after a skill's name and status: how far along its
@@ -31,18 +22,18 @@ export function describeSkill(tree: TreeState, id: SkillId, status: SkillStatus)
 
   switch (status) {
     case 'locked':
-      return `${progress} Unlock ${names(tree, missing)} first.`;
+      return `${progress} Unlock ${formatSkillNames(tree, missing)} first.`;
     case 'available': {
       const freed = getNewlyAvailable(tree, id);
       return freed.length === 0
         ? progress
-        : `${progress} Unlocking makes ${names(tree, freed)} available.`;
+        : `${progress} Unlocking makes ${formatSkillNames(tree, freed)} available.`;
     }
     case 'unlocked': {
       const alsoRelocked = getRelockCascade(tree, id).slice(1);
       return alsoRelocked.length === 0
         ? progress
-        : `${progress} Re-locking also re-locks ${names(tree, alsoRelocked)}.`;
+        : `${progress} Re-locking also re-locks ${formatSkillNames(tree, alsoRelocked)}.`;
     }
   }
 }

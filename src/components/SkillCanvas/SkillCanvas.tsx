@@ -6,6 +6,7 @@ import {
   type Connection,
   type ConnectionState,
   type Edge,
+  type FinalConnectionState,
   type IsValidConnection,
   type NodeChange,
 } from '@xyflow/react';
@@ -22,11 +23,11 @@ import {
   type PointerEvent,
   type SetStateAction,
 } from 'react';
-import { treeActions } from '../../domain/actions';
 import { getStatuses, validateConnection } from '../../domain/graph';
 import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
-import { useSkillTree, useSkillTreeDispatch } from '../../state/useSkillTree';
+import { useSkillTree } from '../../state/useSkillTree';
+import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { useTheme } from '../../theme/useTheme';
 import { SkillEdge } from '../SkillEdge/SkillEdge';
 import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
@@ -114,7 +115,7 @@ export function SkillCanvas({
   onDeleteRequest,
 }: SkillCanvasProps) {
   const tree = useSkillTree();
-  const dispatch = useSkillTreeDispatch();
+  const actions = useSkillTreeActions();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
   const pressRef = useRef<Press | null>(null);
@@ -167,7 +168,7 @@ export function SkillCanvas({
     (changes: NodeChange<SkillFlowNode>[]) => {
       for (const change of changes) {
         if (change.type === 'position' && change.position) {
-          dispatch(treeActions.moveSkill(change.id, change.position));
+          actions.moveSkill(change.id, change.position);
         } else if (change.type === 'dimensions' && change.dimensions) {
           const { id, dimensions } = change;
           setSizes((previous) => ({ ...previous, [id]: dimensions }));
@@ -180,7 +181,7 @@ export function SkillCanvas({
         // Removals never arrive: React Flow's delete key is turned off below.
       }
     },
-    [dispatch, onSelectedIdChange],
+    [actions, onSelectedIdChange],
   );
 
   // Checked while dragging, so a target that would create a cycle looks invalid before
@@ -192,10 +193,27 @@ export function SkillCanvas({
   );
 
   const onConnect = useCallback(
-    (connection: Connection) => {
-      dispatch(treeActions.addPrerequisite(connection.source, connection.target));
+    (connection: Connection) => actions.connect(connection.source, connection.target),
+    [actions],
+  );
+
+  // A connection dropped on a skill it can't connect to ends here instead of in
+  // `onConnect`. Trying it anyway lets the action layer explain why it was refused.
+  const onConnectEnd = useCallback(
+    (
+      _event: unknown,
+      { isValid, fromNode, fromHandle, toNode, toHandle }: FinalConnectionState,
+    ) => {
+      if (isValid !== false || !fromNode || !toNode || fromHandle?.type === toHandle?.type) {
+        return;
+      }
+      if (fromHandle?.type === 'source') {
+        actions.connect(fromNode.id, toNode.id);
+      } else {
+        actions.connect(toNode.id, fromNode.id);
+      }
     },
-    [dispatch],
+    [actions],
   );
 
   // The selection follows keyboard focus, so moving between skills with Tab shows each one
@@ -265,6 +283,7 @@ export function SkillCanvas({
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onConnect={onConnect}
+        onConnectEnd={onConnectEnd}
         onNodeClick={onNodeClick}
         onNodeMouseEnter={(_, node) => onPreview('hover', { type: 'activate', id: node.id })}
         onNodeMouseLeave={() => onPreview('hover', null)}
