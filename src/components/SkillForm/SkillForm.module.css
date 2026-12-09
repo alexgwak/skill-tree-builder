@@ -9,30 +9,54 @@
     gap: var(--space-1);
   }
 
+  /* The name of a field, with "(optional)" at the other end of its line. */
   .field > label,
   .prerequisites > legend {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    inline-size: 100%;
+    padding: 0;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
   .optional {
     color: var(--color-text-muted);
+    font-size: 0.75rem;
     font-weight: 400;
   }
 
   .input {
     inline-size: 100%;
-    padding: var(--space-2);
+    min-block-size: 2.25rem;
+    padding: var(--space-1) var(--space-3);
     border: var(--shape-border-width) solid var(--color-border);
     border-radius: var(--shape-radius);
-    background: var(--color-surface);
+    background: var(--color-field);
+    font-size: 0.875rem;
+  }
+
+  .input:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  /* A field with focus is ringed in the theme's color. */
+  .input:focus-visible {
+    outline-color: var(--color-accent);
   }
 
   .input[aria-invalid='true'] {
     border-color: var(--color-danger);
   }
 
+  /* A fixed height: longer text scrolls inside it. */
   textarea.input {
-    resize: vertical;
+    display: block;
+    block-size: 5.5rem;
+    padding-block: var(--space-2);
+    resize: none;
   }
 
   .cost {
@@ -41,25 +65,27 @@
 
   .error {
     color: var(--color-danger);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 
   .prerequisites {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: none;
   }
 
+  /* A box of rows, like a field: scrolls when there are many skills. */
   .options {
-    max-block-size: 12rem;
+    max-block-size: 11rem;
     overflow-y: auto;
     margin: 0;
-    padding: var(--space-2);
-    border: var(--shape-border-width) solid var(--color-border);
+    padding: var(--space-1);
+    border: var(--shape-border-width) solid var(--control-border);
     border-radius: var(--shape-radius);
+    background: var(--color-field);
     list-style: none;
   }
 
@@ -67,16 +93,29 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: 1.75rem;
+    min-block-size: 2rem;
+    padding-inline: var(--space-2);
+    border-radius: calc(var(--shape-radius) - 2px);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .option:hover {
+    background: var(--color-surface-raised);
   }
 
   .option[data-blocked] {
     color: var(--color-text-muted);
+    cursor: default;
+  }
+
+  .option[data-blocked]:hover {
+    background: none;
   }
 
   .hint {
     color: var(--color-text-muted);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 
   /* Touch screens: fields and choices at least 44px tall. */
