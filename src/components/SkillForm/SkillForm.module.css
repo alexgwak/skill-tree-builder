@@ -118,10 +118,14 @@
     font-size: 0.8125rem;
   }
 
-  /* Touch screens: fields and choices at least 44px tall. */
+  /*
+   * Touch screens: fields and choices at least 44px tall. Text in a field is 16px, because
+   * iOS zooms the whole page into a focused field with smaller text and leaves it zoomed.
+   */
   @media (pointer: coarse) {
     .input {
       min-block-size: 2.75rem;
+      font-size: 1rem;
     }
 
     .option {
