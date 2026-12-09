@@ -24,6 +24,9 @@ const requirements: [foreground: ColorName, backgrounds: ColorName[], minimum: n
   ['nodeAvailableText', ['nodeAvailableBg'], TEXT],
   ['nodeUnlockedText', ['nodeUnlockedBg'], TEXT],
   ['nodeDimmedText', ['nodeDimmedBg'], TEXT],
+  ['nodeLockedDescription', ['nodeLockedBg'], TEXT],
+  ['nodeAvailableDescription', ['nodeAvailableBg'], TEXT],
+  ['nodeUnlockedDescription', ['nodeUnlockedBg'], TEXT],
 
   // Controls and focus
   ['border', ['surface', 'surfaceRaised', 'field'], NON_TEXT],
