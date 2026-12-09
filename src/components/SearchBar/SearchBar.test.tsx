@@ -56,6 +56,20 @@ describe('SearchBar', () => {
     expect(screen.queryByText(/match/)).toBeNull();
   });
 
+  it('leaves the field with Escape once it is empty', async () => {
+    const user = userEvent.setup();
+    render(<SearchHarness />);
+    const field = screen.getByRole('searchbox');
+    await user.type(field, 'a');
+
+    await user.keyboard('{Escape}');
+    expect(field).toHaveValue('');
+    expect(field).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(field).not.toHaveFocus();
+  });
+
   it('clears with its button, keeping focus in the field', async () => {
     const user = userEvent.setup();
     render(<SearchHarness />);
