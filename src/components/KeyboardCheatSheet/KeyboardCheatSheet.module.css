@@ -1,0 +1,95 @@
+@layer components {
+  /* A small island in a corner of the canvas. */
+  .sheet {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius-large);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-floating);
+    font-size: 0.8125rem;
+  }
+
+  /*
+   * Not on small or short screens: there is no room beside the details panel, and a phone
+   * has no keyboard. The editor's layout makes room for it on the same condition.
+   */
+  @media (max-width: 48rem), (max-height: 39.99rem) {
+    .sheet {
+      display: none;
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .title,
+  .subtitle {
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    margin-block-start: var(--space-1);
+  }
+
+  .unpin {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: calc(-1 * var(--space-1));
+    padding: 0;
+    border: none;
+    border-radius: var(--shape-radius);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .unpin:hover {
+    background: var(--color-field);
+    color: var(--color-text);
+  }
+
+  .keys {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
+
+  /* What a key does, with the key at the end of the row. */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .row dd {
+    margin: 0;
+  }
+
+  .row kbd {
+    display: inline-block;
+    min-inline-size: 1.5rem;
+    padding: 0 var(--space-1);
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    background: var(--color-field);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

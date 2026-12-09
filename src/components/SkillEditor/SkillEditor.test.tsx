@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import App from '../../App';
 import { saveTree } from '../../domain/persistence';
+import { isCheatSheetPinned, setCheatSheetPinned } from '../../keyboard/cheatSheetSettings';
 import { buildTree } from '../../test/treeBuilders';
 
 afterEach(() => {
@@ -447,6 +448,46 @@ describe('searching', () => {
     // Clearing the search shows every skill again.
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(await screen.findByRole('group', { name: /^d,/ })).toBeInTheDocument();
+  });
+});
+
+describe('the keyboard cheat sheet', () => {
+  const sheet = () => screen.queryByRole('region', { name: 'Keyboard shortcuts' });
+
+  it('is pinned and unpinned with its shortcut, and remembered', async () => {
+    const { user } = renderApp();
+    expect(sheet()).toBeNull();
+
+    await user.keyboard('?');
+    expect(sheet()).toHaveTextContent('Add skillN');
+    expect(sheet()).toHaveTextContent('Unlock or re-lockEnter or Space');
+    expect(isCheatSheetPinned()).toBe(true);
+
+    await user.keyboard('?');
+    expect(sheet()).toBeNull();
+    expect(isCheatSheetPinned()).toBe(false);
+  });
+
+  it('starts pinned when it was left pinned, and unpins with its own button', async () => {
+    setCheatSheetPinned(true);
+    const { user } = renderApp();
+    expect(sheet()).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Unpin shortcuts' }));
+    expect(sheet()).toBeNull();
+    expect(isCheatSheetPinned()).toBe(false);
+  });
+
+  it('is pinned and unpinned from Settings', async () => {
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    const pin = dialog().getByRole('checkbox', { name: 'Pin shortcuts to the canvas' });
+    expect(pin).not.toBeChecked();
+
+    await user.click(pin);
+    expect(sheet()).toBeInTheDocument();
+    await user.click(pin);
+    expect(sheet()).toBeNull();
   });
 });
 
