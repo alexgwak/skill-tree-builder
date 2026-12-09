@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On phones, the page no longer zooms into a field of the skill form. ([#35](https://github.com/alexgwak/skill-tree-builder/pull/35))
+
 ## [1.0.0] - 2026-12-08
 
 The first version, built in milestones. Each entry links to the pull request that added it.
