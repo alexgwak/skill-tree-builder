@@ -1,32 +1,34 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { Toolbar } from './Toolbar';
 
-function renderToolbar(unlocked: number, total: number) {
-  return render(<Toolbar onAddSkill={() => {}} progress={{ unlocked, total }} />);
-}
-
-/** The progress line. Its text is split across elements, so it is matched as a whole. */
-const progressLine = () =>
-  screen.getByText(
-    (_, element) => element?.tagName === 'P' && /unlocked$/.test(element.textContent ?? ''),
-  );
-
 describe('Toolbar', () => {
-  it('shows how many skills are unlocked', () => {
-    renderToolbar(2, 5);
-    expect(progressLine()).toHaveTextContent('2 of 5 skills unlocked');
+  it('names the app for screen readers', () => {
+    render(<Toolbar onAddSkill={() => {}} />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Skill Tree Builder' }),
+    ).toBeInTheDocument();
   });
 
-  it('celebrates when every skill is unlocked', () => {
-    renderToolbar(1, 1);
-    const progress = progressLine();
-    expect(progress).toHaveTextContent('1 of 1 skill unlocked');
-    expect(progress).toHaveAttribute('data-complete');
+  it('has icon buttons, named for screen readers and in a tooltip', async () => {
+    const user = userEvent.setup();
+    const onAddSkill = vi.fn();
+    render(<Toolbar onAddSkill={onAddSkill} />);
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Add skill' })).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Add skill');
+    await user.keyboard('{Enter}');
+    expect(onAddSkill).toHaveBeenCalledOnce();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Settings');
   });
 
-  it('shows no progress for an empty tree', () => {
-    renderToolbar(0, 0);
-    expect(screen.queryByText(/unlocked/)).toBeNull();
+  it('shows the search it is given', () => {
+    render(<Toolbar onAddSkill={() => {}} search={<input aria-label="Search skills" />} />);
+    expect(screen.getByRole('textbox', { name: 'Search skills' })).toBeInTheDocument();
   });
 });

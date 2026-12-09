@@ -2,52 +2,43 @@ import type { ReactNode, Ref } from 'react';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
 import { SettingsMenu } from '../SettingsMenu/SettingsMenu';
+import { Tooltip } from '../Tooltip/Tooltip';
 import styles from './Toolbar.module.css';
 
 interface ToolbarProps {
   onAddSkill: () => void;
   /** Lets the editor move focus to Add skill, such as after deleting the last skill. */
   addSkillRef?: Ref<HTMLButtonElement>;
-  /** How many skills are unlocked, out of how many. */
-  progress: { unlocked: number; total: number };
   /** The search field, shown before the actions. */
   search?: ReactNode;
+  /** Short messages, such as toasts, shown just under the bar and as wide as it. */
+  notices?: ReactNode;
 }
 
 /**
- * The bar across the top: the app's name, progress, search, and actions on the whole tree.
- * On small screens it takes two rows: the name and actions, then progress and search.
+ * The bar across the top: search, and actions on the whole tree. The app's name is its
+ * heading for screen readers, but isn't shown.
  */
-export function Toolbar({ onAddSkill, addSkillRef, progress, search }: ToolbarProps) {
-  const { unlocked, total } = progress;
-  const complete = total > 0 && unlocked === total;
+export function Toolbar({ onAddSkill, addSkillRef, search, notices }: ToolbarProps) {
   return (
     <header className={styles.toolbar}>
-      <h1 className={styles.title}>Skill Tree Builder</h1>
-      {total > 0 && (
-        // Not a live region: every unlock is already announced.
-        <p className={styles.progress} data-complete={complete || undefined}>
-          {complete && <Icon name="check" />}
-          {/* A new element for each count, so its tick animation plays every time. */}
-          <span key={unlocked} className={styles.count}>
-            {unlocked}
-          </span>
-          {/* Small screens show "2 of 5 unlocked"; screen readers always hear the noun. */}
-          <span>
-            &nbsp;of {total}{' '}
-            <span className="visually-hidden-small">{total === 1 ? 'skill' : 'skills'} </span>
-            unlocked
-          </span>
-        </p>
-      )}
+      <h1 className="visually-hidden">Skill Tree Builder</h1>
       {search && <div className={styles.search}>{search}</div>}
       <div className={styles.actions}>
-        <Button ref={addSkillRef} variant="primary" onClick={onAddSkill}>
-          <Icon name="plus" />
-          Add skill
-        </Button>
+        <Tooltip label="Add skill">
+          <Button
+            ref={addSkillRef}
+            variant="primary"
+            iconOnly
+            aria-label="Add skill"
+            onClick={onAddSkill}
+          >
+            <Icon name="plus" size={18} />
+          </Button>
+        </Tooltip>
         <SettingsMenu />
       </div>
+      {notices}
     </header>
   );
 }
