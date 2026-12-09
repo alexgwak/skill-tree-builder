@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { treeActions } from '../domain/actions';
 import { TREE_KEY, saveTree } from '../domain/persistence';
+import type { TreeState } from '../domain/types';
 import { FeedbackProvider } from '../feedback/FeedbackProvider';
 import { buildTree } from '../test/treeBuilders';
 import { SkillTreeProvider } from './SkillTreeProvider';
@@ -32,10 +33,10 @@ function TreeProbe() {
 const skillItems = () =>
   within(screen.getByRole('list', { name: 'Skills' })).queryAllByRole('listitem');
 
-function renderProvider() {
+function renderProvider(startingTree?: TreeState) {
   return render(
     <FeedbackProvider>
-      <SkillTreeProvider>
+      <SkillTreeProvider startingTree={startingTree}>
         <TreeProbe />
       </SkillTreeProvider>
     </FeedbackProvider>,
@@ -56,6 +57,28 @@ afterEach(() => {
 });
 
 describe('SkillTreeProvider', () => {
+  describe('with a starting tree', () => {
+    const starting = buildTree({ skills: ['x', 'y'], unlocked: ['x'] });
+    const names = () => skillItems().map((item) => item.textContent);
+
+    it('starts a first visit from it', () => {
+      renderProvider(starting);
+      expect(names()).toEqual(['x: unlocked', 'y: not unlocked']);
+    });
+
+    it('prefers a saved tree, even an empty one', () => {
+      saveTree(buildTree({ skills: [] }));
+      renderProvider(starting);
+      expect(names()).toEqual([]);
+    });
+
+    it('starts empty when the saved tree can’t be read, so it isn’t mistaken for it', () => {
+      localStorage.setItem(TREE_KEY, 'not a tree');
+      renderProvider(starting);
+      expect(names()).toEqual([]);
+    });
+  });
+
   it('starts from the saved tree', () => {
     saveTree(buildTree({ skills: ['a', 'b'] }));
     renderProvider();
