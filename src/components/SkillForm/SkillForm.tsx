@@ -3,6 +3,8 @@ import type { Skill, SkillId, TreeState } from '../../domain/types';
 import { Button } from '../Button/Button';
 import { Dialog } from '../Dialog/Dialog';
 import {
+  DESCRIPTION_MAX_LENGTH,
+  NAME_MAX_LENGTH,
   getInitialValues,
   getPrerequisiteOptions,
   toSkillFormResult,
@@ -71,11 +73,25 @@ export function SkillForm({ tree, skill, onSubmit, onCancel }: SkillFormProps) {
     onSubmit(toSkillFormResult(values));
   };
 
-  /** Props that tie a field to its error message, when it has one. */
-  const describedBy = (field: FieldName) =>
-    errors[field]
-      ? { 'aria-invalid': true, 'aria-describedby': errorId(field) }
-      : { 'aria-invalid': false };
+  const limitId = (field: FieldName) => `${fieldIds[field]}-limit`;
+
+  /** Props that tie a field to its error message, when it has one, and to its limit. */
+  const describedBy = (field: FieldName) => {
+    const limit = field === 'cost' ? [] : [limitId(field)];
+    return errors[field]
+      ? { 'aria-invalid': true, 'aria-describedby': [errorId(field), ...limit].join(' ') }
+      : { 'aria-invalid': false, 'aria-describedby': limit.join(' ') || undefined };
+  };
+
+  /**
+   * How much of a field's length is used. A skill shows its name and description in full,
+   * in a fixed space, so both are limited, and the field stops taking text at the limit.
+   */
+  const limit = (field: 'name' | 'description', max: number) => (
+    <p id={limitId(field)} className={styles.hint}>
+      {values[field].length} of {max} characters
+    </p>
+  );
 
   const errorMessage = (field: FieldName) =>
     errors[field] && (
@@ -108,10 +124,12 @@ export function SkillForm({ tree, skill, onSubmit, onCancel }: SkillFormProps) {
             value={values.name}
             onChange={(event) => update({ name: event.target.value })}
             required
+            maxLength={NAME_MAX_LENGTH}
             autoComplete="off"
             {...describedBy('name')}
           />
           {errorMessage('name')}
+          {limit('name', NAME_MAX_LENGTH)}
         </div>
 
         <div className={styles.field}>
@@ -125,9 +143,11 @@ export function SkillForm({ tree, skill, onSubmit, onCancel }: SkillFormProps) {
             rows={3}
             value={values.description}
             onChange={(event) => update({ description: event.target.value })}
+            maxLength={DESCRIPTION_MAX_LENGTH}
             {...describedBy('description')}
           />
           {errorMessage('description')}
+          {limit('description', DESCRIPTION_MAX_LENGTH)}
         </div>
 
         <div className={styles.field}>

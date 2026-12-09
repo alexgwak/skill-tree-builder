@@ -52,7 +52,7 @@ describe('validateSkillForm', () => {
 
   it.each([
     ['an empty name', { name: '   ' }, 'Enter a name.'],
-    ['a long name', { name: 'x'.repeat(NAME_MAX_LENGTH + 1) }, 'Use 60 characters or fewer.'],
+    ['a long name', { name: 'x'.repeat(NAME_MAX_LENGTH + 1) }, 'Use 24 characters or fewer.'],
     ['a name another skill has', { name: ' A ' }, 'Another skill already has this name.'],
   ])('rejects %s', (_case, changes, message) => {
     expect(validateSkillForm(values(changes), tree).name).toBe(message);
@@ -65,7 +65,7 @@ describe('validateSkillForm', () => {
   it('rejects a long description', () => {
     const description = 'x'.repeat(DESCRIPTION_MAX_LENGTH + 1);
     expect(validateSkillForm(values({ description }), tree).description).toBe(
-      'Use 500 characters or fewer.',
+      'Use 90 characters or fewer.',
     );
   });
 
