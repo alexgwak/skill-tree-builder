@@ -57,12 +57,17 @@
     pointer-events: none;
   }
 
-  /* A short dash that travels from the unlocked skill to the one that needs it. */
+  /*
+   * A short dash that travels from the unlocked skill to the one that needs it. The curve
+   * is 100 long (`pathLength`). The dash starts and ends wholly off it, rounded ends
+   * included, and the gap after it is long enough that no second dash ever comes onto the
+   * curve: otherwise a dot is left at each end once the dash has gone by.
+   */
   .overlay[data-effect='pulse'] {
     stroke: var(--color-edge-unlocked);
     stroke-width: 4;
-    stroke-dasharray: 12 100;
-    stroke-dashoffset: 12;
+    stroke-dasharray: 12 300;
+    stroke-dashoffset: 20;
     animation: travel var(--motion-duration-base) ease-in forwards;
   }
 
@@ -80,7 +85,7 @@
 
   @keyframes travel {
     to {
-      stroke-dashoffset: -100;
+      stroke-dashoffset: -108;
     }
   }
 
