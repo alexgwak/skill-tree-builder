@@ -6,6 +6,21 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A skill's details on the skill:** its description, in up to three lines, and its cost in points, with nothing to hover or hold. Every skill is the same size. ([#38](https://github.com/alexgwak/skill-tree-builder/pull/38))
+- **Limits in the skill form:** a name of up to 24 characters and a description of up to 90, with a count of how much is used, so both fit on the skill. ([#38](https://github.com/alexgwak/skill-tree-builder/pull/38))
+
+### Changed
+
+- A skill no longer shows its status as text. The icon, the color and the border style show it, and screen readers still hear it.
+- Unlocked skills are a darker green in the light theme, so their description can be quieter than white and still meet contrast.
+- On touch, a tap in Play mode only acts on the skill.
+
+### Removed
+
+- The details card in Play mode, and the press and hold that showed it on touch.
+
 ## [1.0.1] - 2026-12-08
 
 ### Fixed
