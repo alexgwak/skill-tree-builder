@@ -11,6 +11,7 @@ import { Button } from '../Button/Button';
 import { formatList } from '../formatList';
 import { Icon } from '../Icon/Icon';
 import type { PreviewSource } from '../SkillCanvas/SkillCanvas';
+import type { EditorMode } from '../SkillEditor/useEditorMode';
 import { STATUS_ICONS, STATUS_LABELS } from '../statusDisplay';
 import styles from './SkillDetailsPanel.module.css';
 
@@ -25,6 +26,8 @@ interface SkillDetailsPanelProps {
   onPreview: (source: PreviewSource, intent: PreviewIntent | null) => void;
   onEdit: (id: SkillId) => void;
   onDelete: (id: SkillId) => void;
+  /** Edit and Delete are offered only in Edit mode. Unlocking is offered in both. */
+  mode: EditorMode;
 }
 
 /**
@@ -44,6 +47,7 @@ export function SkillDetailsPanel({
   onPreview,
   onEdit,
   onDelete,
+  mode,
 }: SkillDetailsPanelProps) {
   const headingId = useId();
   const bodyId = useId();
@@ -152,16 +156,18 @@ export function SkillDetailsPanel({
         </dl>
         {related(getPrerequisiteIds(tree, skill.id), 'Prerequisites')}
         {related(getDependentIds(tree, skill.id), 'Needed by')}
-        <div className={styles.actions}>
-          <Button onClick={() => onEdit(skill.id)}>Edit</Button>
-          <Button
-            variant="danger"
-            onClick={() => onDelete(skill.id)}
-            {...previewOn({ type: 'delete', id: skill.id })}
-          >
-            Delete
-          </Button>
-        </div>
+        {mode === 'edit' && (
+          <div className={styles.actions}>
+            <Button onClick={() => onEdit(skill.id)}>Edit</Button>
+            <Button
+              variant="danger"
+              onClick={() => onDelete(skill.id)}
+              {...previewOn({ type: 'delete', id: skill.id })}
+            >
+              Delete
+            </Button>
+          </div>
+        )}
       </div>
     </aside>
   );

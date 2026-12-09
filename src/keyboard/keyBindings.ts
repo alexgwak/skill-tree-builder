@@ -11,10 +11,11 @@
  *   press by accident, or to trigger with speech input, so the shortcuts can be turned
  *   off in Settings, as WCAG 2.1.4 asks. Escape is handled by `escapeStack`, and always
  *   works.
- * - `skill`, `search`: keys that act on what has focus. The component with the focus
- *   handles them.
+ * - `edit`, `play`: keys on a skill that has focus, in each of the editor's modes. The
+ *   canvas handles them.
+ * - `search`: keys in the search field, which handles them.
  */
-export type KeyScope = 'anywhere' | 'skill' | 'search';
+export type KeyScope = 'anywhere' | 'edit' | 'play' | 'search';
 
 export interface KeyBinding {
   /** The `KeyboardEvent.key` values that count. Letters are in upper case. */
@@ -34,6 +35,7 @@ export const KEY_BINDINGS = {
   zoomIn: { keys: ['+', '='], display: '+', label: 'Zoom in', scope: 'anywhere' },
   zoomOut: { keys: ['-'], display: '-', label: 'Zoom out', scope: 'anywhere' },
   fitView: { keys: ['F'], display: 'F', label: 'Fit view', scope: 'anywhere' },
+  mode: { keys: ['M'], display: 'M', label: 'Switch between Edit and Play', scope: 'anywhere' },
   cheatSheet: { keys: ['?'], display: '?', label: 'Pin or unpin shortcuts', scope: 'anywhere' },
   // Steps back through what was opened or typed, latest first (see `escapeStack`).
   dismiss: {
@@ -43,24 +45,26 @@ export const KEY_BINDINGS = {
     scope: 'anywhere',
   },
 
-  activateSkill: {
-    keys: ['Enter', ' '],
-    display: 'Enter or Space',
-    label: 'Unlock or re-lock',
-    scope: 'skill',
-  },
+  editSkill: { keys: ['Enter', ' '], display: 'Enter or Space', label: 'Edit', scope: 'edit' },
   // Handled by React Flow, which moves the focused node; listed here to be shown.
   moveSkill: {
     keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
     display: 'Arrow keys',
     label: 'Move',
-    scope: 'skill',
+    scope: 'edit',
   },
   deleteSkill: {
     keys: ['Delete', 'Backspace'],
     display: 'Delete',
     label: 'Delete',
-    scope: 'skill',
+    scope: 'edit',
+  },
+
+  activateSkill: {
+    keys: ['Enter', ' '],
+    display: 'Enter or Space',
+    label: 'Unlock or re-lock',
+    scope: 'play',
   },
 
   goToMatch: { keys: ['Enter'], display: 'Enter', label: 'Go to the first match', scope: 'search' },

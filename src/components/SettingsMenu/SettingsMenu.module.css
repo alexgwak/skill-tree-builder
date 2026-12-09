@@ -58,39 +58,6 @@
     color: var(--color-text-muted);
   }
 
-  /* A choice of a few options, drawn as one control: the chosen segment is raised. */
-  .segments {
-    display: inline-flex;
-    padding: 2px;
-    border: var(--shape-border-width) solid var(--color-divider);
-    border-radius: var(--shape-radius);
-    background: var(--color-surface);
-  }
-
-  .segment {
-    position: relative;
-    padding: var(--space-1) var(--space-3);
-    border-radius: calc(var(--shape-radius) - 2px);
-    color: var(--color-text-muted);
-    cursor: pointer;
-  }
-
-  .segment:hover {
-    color: var(--color-text);
-  }
-
-  .segment:has(input:checked) {
-    background: var(--color-surface-raised);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-    color: var(--color-text);
-    font-weight: 600;
-  }
-
-  .segment:has(input:focus-visible) {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-
   /*
    * A checkbox drawn as a switch. The knob moves as well as the color changing, so on and
    * off aren't told apart by color alone.
@@ -177,10 +144,6 @@
 
     .switch::before {
       content: none;
-    }
-
-    .segment:has(input:checked) {
-      outline: 2px solid Highlight;
     }
   }
 }

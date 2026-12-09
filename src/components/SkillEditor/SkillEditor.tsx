@@ -22,6 +22,7 @@ import { placeNewSkill } from './placement';
 import styles from './SkillEditor.module.css';
 import { usePreview } from './usePreview';
 import { useSkillSearch } from './useSkillSearch';
+import { useEditorMode } from './useEditorMode';
 import { useViewInsets } from './useViewInsets';
 
 /** Which dialog is open, if any. */
@@ -43,8 +44,8 @@ function describeDeletion(name: string, connections: number): string {
 
 /**
  * The editing screen: the canvas, with the toolbar and details panel floating over it, and
- * dialogs. It owns the editor's UI state, which isn't saved: the selected skill, the open
- * dialog, the previewed action and the search.
+ * dialogs. It owns the editor's UI state: the mode (Edit or Play), which is saved, and the
+ * selected skill, the open dialog, the previewed action and the search, which aren't.
  * Must be used inside a `ReactFlowProvider`, so the toolbar and dialogs can move the canvas.
  */
 export function SkillEditor() {
@@ -52,6 +53,7 @@ export function SkillEditor() {
   const actions = useSkillTreeActions();
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [mode, setMode] = useEditorMode(Object.keys(tree.skills).length === 0);
   // What the floating panels cover, so the canvas moves skills into the part left visible.
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -214,7 +216,13 @@ export function SkillEditor() {
         Skip to skill tree
       </a>
       <Toolbar
-        onAddSkill={() => setDialog({ type: 'create' })}
+        // Adding a skill is editing, so it also switches to Edit mode.
+        onAddSkill={() => {
+          setMode('edit');
+          setDialog({ type: 'create' });
+        }}
+        mode={mode}
+        onModeChange={setMode}
         addSkillRef={addSkillRef}
         notices={<ToastOutlet />}
         search={
@@ -232,7 +240,9 @@ export function SkillEditor() {
         <SkillCanvas
           selectedId={selectedId}
           onSelectedIdChange={setSelectedId}
+          mode={mode}
           onActivate={activateSkill}
+          onEditRequest={(id) => setDialog({ type: 'edit', id })}
           preview={preview}
           onPreview={requestPreview}
           onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
@@ -241,6 +251,10 @@ export function SkillEditor() {
           viewInsets={viewInsets}
         />
       </main>
+      {/* Heard by screen readers when the mode changes, however it was changed. */}
+      <p className="visually-hidden" aria-live="polite">
+        {mode === 'edit' ? 'Edit mode' : 'Play mode'}
+      </p>
       <SkillDetailsPanel
         tree={tree}
         selectedId={selectedId}
@@ -249,8 +263,11 @@ export function SkillEditor() {
         onPreview={requestPreview}
         onEdit={(id) => setDialog({ type: 'edit', id })}
         onDelete={(id) => setDialog({ type: 'delete', id })}
+        mode={mode}
       />
-      {cheatSheetPinned && <KeyboardCheatSheet onUnpin={() => setCheatSheetPinned(false)} />}
+      {cheatSheetPinned && (
+        <KeyboardCheatSheet onUnpin={() => setCheatSheetPinned(false)} mode={mode} />
+      )}
       {/* Empty: marks the part of the canvas the panels leave visible, for measuring. */}
       <div ref={viewRef} className={styles.view} />
       {dialog?.type === 'create' && (

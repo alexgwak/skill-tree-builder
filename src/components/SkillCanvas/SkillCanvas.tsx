@@ -26,7 +26,6 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
   type SetStateAction,
 } from 'react';
 import { getStatuses, validateConnection } from '../../domain/graph';
@@ -41,6 +40,7 @@ import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { useTheme } from '../../theme/useTheme';
 import { Icon } from '../Icon/Icon';
 import { SkillEdge } from '../SkillEdge/SkillEdge';
+import type { EditorMode } from '../SkillEditor/useEditorMode';
 import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { describeSkill } from './describeSkill';
@@ -88,27 +88,33 @@ function selectConnection({
     : { type: 'connect', source: toNode.id, target: fromNode.id };
 }
 
-/** Where the last press on a node started, to tell a first tap from a second one. */
-interface Press {
-  id: SkillId;
-  pointerType: string;
-  wasSelected: boolean;
-}
-
 export interface SkillCanvasProps {
   /** The selected skill, shared with the rest of the editor. One skill at a time. */
   selectedId: SkillId | null;
   onSelectedIdChange: Dispatch<SetStateAction<SkillId | null>>;
   /**
-   * A skill's main action was asked for: a click, Enter or Space on its node, or on touch
-   * screens a second tap. The editor decides what it does (unlock or re-lock).
+   * What a click on a skill means. In `edit` it selects the skill, and skills can be moved,
+   * connected and deleted. In `play` it acts on the skill, and none of that is possible.
+   */
+  mode: EditorMode;
+  /**
+   * In Play mode, a skill's main action was asked for: a click or tap on its node, or
+   * Enter or Space. The editor decides what it does (unlock or re-lock).
    */
   onActivate: (id: SkillId) => void;
+  /** In Edit mode, Enter or Space on a focused skill asks to edit it. */
+  onEditRequest: (id: SkillId) => void;
   /** The action to preview, as the editor decides it (after its delay). */
   preview: PreviewIntent | null;
-  /** The pointer or focus moved onto a skill (its main action), or off it (`null`). */
+  /**
+   * In Play mode, the pointer or focus moved onto a skill (its main action), or off it
+   * (`null`). In Edit mode a click changes nothing, so there is nothing to preview.
+   */
   onPreview: (source: PreviewSource, intent: PreviewIntent | null) => void;
-  /** Delete or Backspace on a focused skill asks to delete it; the editor confirms first. */
+  /**
+   * In Edit mode, Delete or Backspace on a focused skill asks to delete it; the editor
+   * confirms first.
+   */
   onDeleteRequest: (id: SkillId) => void;
   /** The search's result, or `null` when there is no search. */
   search: SearchResult | null;
@@ -130,7 +136,9 @@ export interface SkillCanvasProps {
 export function SkillCanvas({
   selectedId,
   onSelectedIdChange,
+  mode,
   onActivate,
+  onEditRequest,
   preview,
   onPreview,
   onDeleteRequest,
@@ -143,7 +151,6 @@ export function SkillCanvas({
   const effects = useActiveEffects();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
-  const pressRef = useRef<Press | null>(null);
   const descriptionId = useId();
   const instructionsId = `${descriptionId}-instructions`;
   const matchNoteId = `${descriptionId}-match`;
@@ -300,13 +307,17 @@ export function SkillCanvas({
     [actions],
   );
 
+  const playing = mode === 'play';
+
   // The selection follows keyboard focus, so moving between skills with Tab shows each one
   // in the details panel, and Enter is free to act on it.
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
     const id = nodeIdOf(event.target);
     if (id) {
       onSelectedIdChange(id);
-      onPreview('focus', { type: 'activate', id });
+      if (playing) {
+        onPreview('focus', { type: 'activate', id });
+      }
     }
   };
 
@@ -316,27 +327,12 @@ export function SkillCanvas({
     }
   };
 
-  // Touch screens have no hover, so the first tap on a skill only selects it (and shows
-  // what acting on it would do); tapping it again acts. Whether it was already selected
-  // must be read here, before React Flow selects it as the press starts.
-  const onPointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
-    const id = nodeIdOf(event.target);
-    pressRef.current = id
-      ? { id, pointerType: event.pointerType, wasSelected: id === selectedId }
-      : null;
-  };
-
-  // React Flow doesn't send a click after a drag, so moving a skill never acts on it.
-  const onNodeClick = (event: MouseEvent, node: SkillFlowNode) => {
-    const press = pressRef.current;
-    pressRef.current = null;
-    if (event.target instanceof Element && event.target.closest('.react-flow__handle')) {
-      return; // Pressing a handle starts a connection, not the skill's action.
+  // In Play mode a click or tap acts on the skill. In Edit mode it only selects it, which
+  // React Flow reports through `onNodesChange`.
+  const onNodeClick = (_event: MouseEvent, node: SkillFlowNode) => {
+    if (playing) {
+      onActivate(node.id);
     }
-    if (press?.pointerType === 'touch' && !(press.id === node.id && press.wasSelected)) {
-      return;
-    }
-    onActivate(node.id);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -344,11 +340,18 @@ export function SkillCanvas({
     if (!id) {
       return;
     }
-    if (matchesKey('activateSkill', event)) {
-      // Space would otherwise scroll the page; holding a key down acts only once.
+    if (playing) {
+      if (matchesKey('activateSkill', event)) {
+        // Space would otherwise scroll the page; holding a key down acts only once.
+        event.preventDefault();
+        if (!event.repeat) {
+          onActivate(id);
+        }
+      }
+    } else if (matchesKey('editSkill', event)) {
       event.preventDefault();
       if (!event.repeat) {
-        onActivate(id);
+        onEditRequest(id);
       }
     } else if (matchesKey('deleteSkill', event)) {
       // React Flow's own delete key is turned off below; this replaces it, so deleting
@@ -359,7 +362,7 @@ export function SkillCanvas({
   };
 
   return (
-    <div className={styles.canvas}>
+    <div className={styles.canvas} data-mode={mode}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -369,7 +372,11 @@ export function SkillCanvas({
         onConnect={onConnect}
         onConnectEnd={onConnectEnd}
         onNodeClick={onNodeClick}
-        onNodeMouseEnter={(_, node) => onPreview('hover', { type: 'activate', id: node.id })}
+        onNodeMouseEnter={(_, node) =>
+          playing && onPreview('hover', { type: 'activate', id: node.id })
+        }
+        nodesDraggable={!playing}
+        nodesConnectable={!playing}
         onNodeMouseLeave={() => onPreview('hover', null)}
         isValidConnection={isValidConnection}
         deleteKeyCode={null}
@@ -378,7 +385,6 @@ export function SkillCanvas({
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         onBlur={onBlur}
-        onPointerDownCapture={onPointerDownCapture}
         aria-label="Skill tree"
       >
         <Background />
@@ -417,7 +423,7 @@ export function SkillCanvas({
       {/* Read by screen readers through each skill's aria-describedby; never shown. */}
       <div hidden>
         <p id={matchNoteId}>Matches the search.</p>
-        <p id={instructionsId}>{describeKeys('skill')}</p>
+        <p id={instructionsId}>{describeKeys(mode)}</p>
         {descriptions.map(({ id, text }) => (
           <p key={id} id={`${descriptionId}-${id}`}>
             {text}
