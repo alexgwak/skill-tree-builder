@@ -1,12 +1,16 @@
 @layer components {
+  /*
+   * Every connection is the same thickness, whether its prerequisite is unlocked or not:
+   * only its color says so, and the skills at each end say the same with their icons and
+   * labels.
+   */
   .edge {
     stroke: var(--color-edge);
-    stroke-width: 1.5;
+    stroke-width: 2;
   }
 
   .edge[data-state='unlocked'] {
     stroke: var(--color-edge-unlocked);
-    stroke-width: 2;
   }
 
   /* A search fades the edges off every match's path, and thickens the ones on it. */
@@ -22,7 +26,6 @@
 
   /* Previews are dashed as well as colored, so they never rely on color alone. */
   .edge[data-preview] {
-    stroke-width: 2;
     stroke-dasharray: 6 4;
   }
 
@@ -73,14 +76,13 @@
 
   .overlay[data-effect='drawn'] {
     stroke: var(--color-edge);
-    stroke-width: 1.5;
+    stroke-width: 2;
     stroke-dasharray: 100;
     animation: draw var(--motion-duration-base) var(--motion-ease-out) forwards;
   }
 
   .overlay[data-effect='drawn'][data-state='unlocked'] {
     stroke: var(--color-edge-unlocked);
-    stroke-width: 2;
   }
 
   @keyframes travel {
