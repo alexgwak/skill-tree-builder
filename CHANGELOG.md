@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
 ### Added
 
 - **A skill's details on the skill:** its description, in up to three lines, and its cost in points, with nothing to hover or hold. Every skill is the same size. ([#38](https://github.com/alexgwak/skill-tree-builder/pull/38))
@@ -53,6 +55,7 @@ The first version, built in milestones. Each entry links to the pull request tha
 - **Canvas behavior:** skills snap to a grid, and the view follows the window as it changes size. ([#31](https://github.com/alexgwak/skill-tree-builder/pull/31))
 - **A demo tree** for a first visit. ([#32](https://github.com/alexgwak/skill-tree-builder/pull/32))
 
-[Unreleased]: https://github.com/alexgwak/skill-tree-builder/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/alexgwak/skill-tree-builder/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/alexgwak/skill-tree-builder/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/alexgwak/skill-tree-builder/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/alexgwak/skill-tree-builder/releases/tag/v1.0.0
