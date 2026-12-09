@@ -29,7 +29,8 @@ interface SkillDetailsPanelProps {
 
 /**
  * Everything about the selected skill, and the actions for it. Related skills are buttons,
- * so the tree can be explored from here with the keyboard alone.
+ * so the tree can be explored from here with the keyboard alone. With no skill selected
+ * there is nothing to show, so the panel isn't there at all.
  *
  * On small screens the panel is a sheet along the bottom of the screen, which can be
  * collapsed to its heading to give the canvas more room. Selecting another skill opens it
@@ -51,14 +52,7 @@ export function SkillDetailsPanel({
   const skill = selectedId ? tree.skills[selectedId] : undefined;
 
   if (!skill) {
-    return (
-      <aside className={styles.panel} aria-labelledby={headingId}>
-        <h2 id={headingId} className={styles.heading}>
-          Skill details
-        </h2>
-        <p className={styles.muted}>Select a skill to see its details here.</p>
-      </aside>
-    );
+    return null;
   }
 
   const status = getStatus(tree, skill.id);
