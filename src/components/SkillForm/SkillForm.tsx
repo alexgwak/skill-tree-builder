@@ -2,7 +2,6 @@ import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Skill, SkillId, TreeState } from '../../domain/types';
 import { Button } from '../Button/Button';
 import { Dialog } from '../Dialog/Dialog';
-import dialogStyles from '../Dialog/Dialog.module.css';
 import {
   getInitialValues,
   getPrerequisiteOptions,
@@ -41,6 +40,7 @@ export function SkillForm({ tree, skill, onSubmit, onCancel }: SkillFormProps) {
   const fieldIds = { name: `${id}-name`, description: `${id}-description`, cost: `${id}-cost` };
   const errorId = (field: FieldName) => `${fieldIds[field]}-error`;
   const blockedHintId = `${id}-blocked`;
+  const formId = `${id}-form`;
   const nameRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
@@ -85,8 +85,20 @@ export function SkillForm({ tree, skill, onSubmit, onCancel }: SkillFormProps) {
     );
 
   return (
-    <Dialog title={skill ? 'Edit skill' : 'Add skill'} onClose={onCancel}>
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <Dialog
+      title={skill ? 'Edit skill' : 'Add skill'}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button onClick={onCancel}>Cancel</Button>
+          {/* Outside the form, in the dialog's footer, so it names the form it submits. */}
+          <Button type="submit" form={formId} variant="primary">
+            {skill ? 'Save changes' : 'Add skill'}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>
           <label htmlFor={fieldIds.name}>Name</label>
           <input
@@ -165,13 +177,6 @@ export function SkillForm({ tree, skill, onSubmit, onCancel }: SkillFormProps) {
             </p>
           )}
         </fieldset>
-
-        <div className={dialogStyles.actions}>
-          <Button onClick={onCancel}>Cancel</Button>
-          <Button type="submit" variant="primary">
-            {skill ? 'Save changes' : 'Add skill'}
-          </Button>
-        </div>
       </form>
     </Dialog>
   );

@@ -54,6 +54,52 @@ describe('Dialog', () => {
     expect(cancel.defaultPrevented).toBe(true);
   });
 
+  describe('a click outside it', () => {
+    /** The dialog's box on screen: 100 to 300 across, 100 to 200 down. */
+    function renderPlaced() {
+      const onClose = vi.fn();
+      render(
+        <Dialog title="Settings" onClose={onClose}>
+          <input aria-label="Name" />
+        </Dialog>,
+      );
+      const dialog = screen.getByRole('dialog');
+      vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 200, 100));
+      return { dialog, onClose };
+    }
+
+    /** A press and release at the point, on the element. */
+    function press(element: HTMLElement, clientX: number, clientY: number) {
+      fireEvent.pointerDown(element, { clientX, clientY });
+      fireEvent.click(element, { clientX, clientY });
+    }
+
+    it('asks the parent to close, the same as Escape', () => {
+      const { dialog, onClose } = renderPlaced();
+      press(dialog, 20, 20);
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it('doesn’t count a click on the dialog’s own padding', () => {
+      const { dialog, onClose } = renderPlaced();
+      press(dialog, 110, 110);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('doesn’t count a click inside it', () => {
+      const { onClose } = renderPlaced();
+      press(screen.getByRole('textbox'), 20, 20);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('doesn’t count a press that started inside, such as selecting text', () => {
+      const { dialog, onClose } = renderPlaced();
+      fireEvent.pointerDown(screen.getByRole('textbox'), { clientX: 150, clientY: 150 });
+      fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('returns focus to the opener when it closes', async () => {
     const user = userEvent.setup();
     render(<DialogHarness />);

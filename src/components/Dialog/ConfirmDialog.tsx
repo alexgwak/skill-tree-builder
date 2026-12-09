@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Button } from '../Button/Button';
 import { Dialog } from './Dialog';
-import styles from './Dialog.module.css';
 
 interface ConfirmDialogProps {
   title: string;
@@ -27,16 +26,22 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog title={title} onClose={onCancel} initialFocusRef={cancelRef}>
+    <Dialog
+      title={title}
+      onClose={onCancel}
+      initialFocusRef={cancelRef}
+      footer={
+        <>
+          <Button ref={cancelRef} onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
       {children}
-      <div className={styles.actions}>
-        <Button ref={cancelRef} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
-      </div>
     </Dialog>
   );
 }
