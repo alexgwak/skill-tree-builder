@@ -22,5 +22,23 @@ The first version, built in milestones. Each links to its pull request.
 - **Small screens and touch:** the details panel becomes a collapsible sheet below the canvas, and touch targets are at least 44px. ([#21](https://github.com/alexgwak/skill-tree-builder/pull/21))
 - **Accessibility:** a skip link, Tab order that follows the layout, forced colors support, and automated checks with axe. ([#21](https://github.com/alexgwak/skill-tree-builder/pull/21))
 - **Tooling:** TypeScript, ESLint, Prettier, Vitest, Husky, commitlint, and CI on every pull request ([#13](https://github.com/alexgwak/skill-tree-builder/pull/13)); deployment to GitHub Pages.
+- **Floating interface:** the canvas fills the window, with a compact toolbar, toasts under it, and dialogs that share one layout and close on a click outside. Custom tooltips, thin scrollbars, and field outlines that meet the contrast rule. ([#28](https://github.com/alexgwak/skill-tree-builder/pull/28))
+- **Keyboard shortcuts,** shown in tooltips and listed in Settings, where they can be turned off. Every key is defined in one place. Escape steps back through what was opened, and a shortcuts card can be pinned to the canvas. ([#29](https://github.com/alexgwak/skill-tree-builder/pull/29))
+- **Edit and Play modes:** in Play a click unlocks or re-locks a skill; in Edit it selects one, and skills can be moved, connected, edited and deleted. ([#30](https://github.com/alexgwak/skill-tree-builder/pull/30))
+- **A skill's details on the skill:** Edit and Delete buttons on the selected skill, and in Play mode a details card on hover, focus, and press and hold. ([#30](https://github.com/alexgwak/skill-tree-builder/pull/30))
+- **Editable connections:** select a connection to delete it, or drag one of its ends to another skill. ([#30](https://github.com/alexgwak/skill-tree-builder/pull/30))
+- **Canvas behavior:** skills snap to a grid, and the view follows the window as it changes size. ([#31](https://github.com/alexgwak/skill-tree-builder/pull/31))
+- **A demo tree** for a first visit.
+
+### Changed
+
+- Clicking a skill no longer both selects it and unlocks it: see Edit and Play modes.
+- On touch, a tap acts in Play mode; the first tap no longer only selects.
+- Dragging a connection to a skill that was just added ends on its handle, and handles stay in place as they grow.
+
+### Removed
+
+- The details panel, and its sheet on small screens. Its contents moved onto the skills.
+- The progress counter in the toolbar.
 
 [Unreleased]: https://github.com/alexgwak/skill-tree-builder/commits/main
