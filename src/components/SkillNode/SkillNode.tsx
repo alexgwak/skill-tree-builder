@@ -1,5 +1,20 @@
-import { Handle, NodeToolbar, Position, type Node, type NodeProps } from '@xyflow/react';
-import { memo, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import {
+  Handle,
+  NodeToolbar,
+  Position,
+  useUpdateNodeInternals,
+  type Node,
+  type NodeProps,
+} from '@xyflow/react';
+import {
+  memo,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type AnimationEvent,
+  type CSSProperties,
+} from 'react';
 import type { NodePreview } from '../../domain/preview';
 import type { SearchState } from '../../domain/search';
 import type { SkillStatus } from '../../domain/types';
@@ -52,6 +67,17 @@ function SkillNodeView({ id, data, selected }: NodeProps<SkillFlowNode>) {
   const { mode, detailsId, onDismissDetails, onEdit, onDelete, onPreview } =
     useContext(SkillNodeContext);
   const ref = useRef<HTMLDivElement>(null);
+  const updateNodeInternals = useUpdateNodeInternals();
+
+  // React Flow measures where the handles are when the node first appears, which is while
+  // a new skill is still growing in: it would record them near the middle of the skill,
+  // and connections would end there. Measuring again once an effect has finished puts
+  // them right.
+  const onAnimationEnd = (event: AnimationEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
+      updateNodeInternals(id);
+    }
+  };
 
   // A CSS animation only starts when its rule starts to apply. When the same effect plays
   // again, such as a second refused click, the attribute doesn't change, so start it over:
@@ -109,6 +135,7 @@ function SkillNodeView({ id, data, selected }: NodeProps<SkillFlowNode>) {
           data-preview={preview}
           data-effect={effect?.name}
           style={style}
+          onAnimationEnd={onAnimationEnd}
         >
           <Handle type="target" position={Position.Top} className={styles.handle} />
           <Icon name={STATUS_ICONS[status]} className={styles.icon} />
