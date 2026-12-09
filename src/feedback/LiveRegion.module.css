@@ -2,6 +2,9 @@
   /* Read by screen readers, but not shown. `display: none` would hide it from them too. */
   .hidden {
     position: absolute;
+    /* Pinned to the top corner: left where it falls, below the app, it adds a scrollbar. */
+    inset-block-start: 0;
+    inset-inline-start: 0;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
