@@ -1,7 +1,7 @@
 {
   "name": "skill-tree-builder",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Interactive skill tree builder: React, TypeScript and React Flow",
   "type": "module",
   "engines": {
