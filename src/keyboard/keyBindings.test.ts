@@ -31,6 +31,7 @@ describe('keyBindingsIn', () => {
       '+',
       '-',
       'F',
+      'M',
       '?',
       'Esc',
     ]);
@@ -38,7 +39,7 @@ describe('keyBindingsIn', () => {
   });
 
   it('never uses the same key twice in a scope', () => {
-    for (const scope of ['anywhere', 'skill', 'search'] as const) {
+    for (const scope of ['anywhere', 'edit', 'play', 'search'] as const) {
       const keys = keyBindingsIn(scope).flatMap((binding) => binding.keys);
       expect(new Set(keys).size).toBe(keys.length);
     }
@@ -56,8 +57,7 @@ describe('isShortcut', () => {
 
 describe('describeKeys', () => {
   it('says what each key of a scope does', () => {
-    expect(describeKeys('skill')).toBe(
-      'Enter or Space: Unlock or re-lock. Arrow keys: Move. Delete: Delete.',
-    );
+    expect(describeKeys('edit')).toBe('Enter or Space: Edit. Arrow keys: Move. Delete: Delete.');
+    expect(describeKeys('play')).toBe('Enter or Space: Unlock or re-lock.');
   });
 });

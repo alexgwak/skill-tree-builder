@@ -1,10 +1,18 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from '../../App';
 import { saveTree } from '../../domain/persistence';
 import { isCheatSheetPinned, setCheatSheetPinned } from '../../keyboard/cheatSheetSettings';
+import { readSettings, writeSettings } from '../../settings/settingsStorage';
 import { buildTree } from '../../test/treeBuilders';
+import type { EditorMode } from './useEditorMode';
+
+// Before as well as after: a test's last change is saved as the app unmounts, which
+// happens after this file's own cleanup.
+beforeEach(() => {
+  localStorage.clear();
+});
 
 afterEach(() => {
   localStorage.clear();
@@ -13,8 +21,15 @@ afterEach(() => {
 /** The open dialog. Browsers make the rest of the page inert; the jsdom stand-in doesn't. */
 const dialog = () => within(screen.getByRole('dialog'));
 
-function renderApp() {
+/**
+ * The app. A saved tree opens in Play mode, so tests of building the tree (editing,
+ * deleting) ask for Edit mode, as a user who had switched to it would find it.
+ */
+function renderApp({ mode }: { mode?: EditorMode } = {}) {
   const user = userEvent.setup();
+  if (mode) {
+    writeSettings({ mode });
+  }
   render(<App />);
   return { user };
 }
@@ -119,7 +134,7 @@ describe('editing a skill', () => {
   it('saves changes, including prerequisites, and returns focus to Edit', async () => {
     // a → b, with a unlocked and b unlocked; c on its own.
     saveTree(buildTree({ skills: ['a', 'b', 'c'], edges: [['a', 'b']], unlocked: ['a', 'b'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('b, Unlocked');
     const editButton = screen.getByRole('button', { name: 'Edit' });
     await user.click(editButton);
@@ -146,7 +161,7 @@ describe('editing a skill', () => {
 
   it('changes nothing when cancelled', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     await user.type(dialog().getByLabelText('Name'), ' renamed');
@@ -159,7 +174,7 @@ describe('editing a skill', () => {
   it('removes an optional field that is cleared', async () => {
     const tree = buildTree({ skills: ['a'] });
     saveTree({ ...tree, skills: { a: { ...tree.skills.a!, description: 'First skill' } } });
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     expect(screen.getByText('First skill')).toBeInTheDocument();
 
@@ -183,7 +198,7 @@ describe('deleting a skill', () => {
         ],
       }),
     );
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('b, Locked');
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
@@ -201,7 +216,7 @@ describe('deleting a skill', () => {
 
   it('opens the confirmation from the Delete key, and cancelling keeps the skill', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     const node = await selectNode('a, Available');
     await user.keyboard('{Delete}');
 
@@ -215,7 +230,7 @@ describe('deleting a skill', () => {
 
   it('moves focus to Add skill after deleting the last skill', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     await user.keyboard('{Backspace}');
     await user.click(dialog().getByRole('button', { name: 'Delete' }));
@@ -352,7 +367,7 @@ describe('previews', () => {
 
   it('shows what will be removed while the delete confirmation is open', async () => {
     saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     await user.keyboard('{Delete}');
 
@@ -363,8 +378,8 @@ describe('previews', () => {
     );
 
     await user.click(dialog().getByRole('button', { name: 'Cancel' }));
-    // Focus is back on the node, whose own preview (what unlocking it frees up) follows.
-    await waitFor(() => expect(previews()).toEqual({ a: undefined, b: 'gain' }));
+    // Focus is back on the node. In Edit mode it has no preview of its own.
+    await waitFor(() => expect(previews()).toEqual({ a: undefined, b: undefined }));
   });
 
   it('shows the whole re-lock chain while the re-lock confirmation is open', async () => {
@@ -460,7 +475,8 @@ describe('the keyboard cheat sheet', () => {
 
     await user.keyboard('?');
     expect(sheet()).toHaveTextContent('Add skillN');
-    expect(sheet()).toHaveTextContent('Unlock or re-lockEnter or Space');
+    // An empty tree opens in Edit mode, so the keys on a skill are Edit mode's.
+    expect(sheet()).toHaveTextContent('EditEnter or Space');
     expect(isCheatSheetPinned()).toBe(true);
 
     await user.keyboard('?');
@@ -549,5 +565,66 @@ describe('Escape', () => {
 
     await user.keyboard('{Escape}');
     expect(details()).toBeInTheDocument();
+  });
+});
+
+describe('Edit and Play modes', () => {
+  const modeOf = (name: string) => screen.getByRole('radio', { name });
+
+  it('opens a tree with skills in Play mode, where a click unlocks', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    renderApp();
+    expect(modeOf('Play')).toBeChecked();
+
+    fireEvent.click(await screen.findByRole('group', { name: 'a, Available' }));
+    expect(screen.getByRole('group', { name: 'a, Unlocked' })).toBeInTheDocument();
+  });
+
+  it('opens an empty tree in Edit mode', () => {
+    renderApp();
+    expect(modeOf('Edit')).toBeChecked();
+  });
+
+  it('in Edit mode, a click on a skill shows its details and changes nothing', async () => {
+    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
+    renderApp({ mode: 'edit' });
+    const locked = await selectNode('b, Locked');
+    fireEvent.click(locked);
+
+    expect(screen.getByRole('complementary', { name: 'b' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'b, Locked' })).toBeInTheDocument();
+    // No warning that it is locked: nothing was asked of it.
+    expect(screen.queryByRole('region', { name: 'Notifications' })).toBeNull();
+  });
+
+  it('offers Edit and Delete only in Edit mode, and unlocking in both', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await selectNode('a, Available');
+    const panel = within(screen.getByRole('complementary', { name: 'a' }));
+    expect(panel.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(panel.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(panel.getByRole('button', { name: 'Unlock' })).toBeInTheDocument();
+
+    await user.click(modeOf('Edit'));
+    expect(panel.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'Unlock' })).toBeInTheDocument();
+  });
+
+  it('switches with its shortcut, and remembers the mode', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await user.keyboard('m');
+    expect(modeOf('Edit')).toBeChecked();
+    expect(readSettings().mode).toBe('edit');
+  });
+
+  it('switches to Edit mode when a skill is added', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Add skill' }));
+    await user.keyboard('{Escape}');
+    expect(modeOf('Edit')).toBeChecked();
   });
 });

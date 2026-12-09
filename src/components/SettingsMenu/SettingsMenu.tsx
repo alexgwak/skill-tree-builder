@@ -9,13 +9,15 @@ import { useTheme } from '../../theme/useTheme';
 import { Button } from '../Button/Button';
 import { Dialog } from '../Dialog/Dialog';
 import { Icon } from '../Icon/Icon';
+import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import { Tooltip } from '../Tooltip/Tooltip';
 import styles from './SettingsMenu.module.css';
 
 /** The keyboard reference: every key, grouped by where it works. */
 const KEY_GROUPS: { scope: KeyScope; title: string }[] = [
   { scope: 'anywhere', title: 'Shortcuts' },
-  { scope: 'skill', title: 'On a skill' },
+  { scope: 'edit', title: 'On a skill, in Edit mode' },
+  { scope: 'play', title: 'On a skill, in Play mode' },
   { scope: 'search', title: 'In the search field' },
 ];
 
@@ -70,23 +72,14 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
               <span id={themeId} className={styles.label}>
                 Theme
               </span>
-              {/* Radio buttons, drawn as one control with three segments. */}
-              <div className={styles.segments} role="radiogroup" aria-labelledby={themeId}>
-                {THEME_OPTIONS.map(({ value, label }) => (
-                  <label key={value} className={styles.segment}>
-                    <input
-                      ref={value === preference ? chosenRef : undefined}
-                      className="visually-hidden"
-                      type="radio"
-                      name={themeId}
-                      value={value}
-                      checked={value === preference}
-                      onChange={() => setPreference(value)}
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
+              <SegmentedControl
+                name={themeId}
+                aria-labelledby={themeId}
+                options={THEME_OPTIONS}
+                value={preference}
+                onChange={setPreference}
+                chosenRef={chosenRef}
+              />
             </div>
           </div>
         </section>

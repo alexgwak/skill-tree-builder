@@ -4,3 +4,17 @@
     inline-size: 100%;
   }
 }
+
+@layer components {
+  /*
+   * Play mode: a skill is something to press, so it shows the pointing hand, and the
+   * handles for connecting skills are gone, since nothing can be connected.
+   */
+  .canvas[data-mode='play'] :global(.react-flow__node) {
+    cursor: pointer;
+  }
+
+  .canvas[data-mode='play'] :global(.react-flow__handle) {
+    visibility: hidden;
+  }
+}

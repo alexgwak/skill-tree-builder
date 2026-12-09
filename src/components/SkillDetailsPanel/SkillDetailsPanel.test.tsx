@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { SkillId, TreeState } from '../../domain/types';
 import { buildTree } from '../../test/treeBuilders';
+import type { EditorMode } from '../SkillEditor/useEditorMode';
 import { SkillDetailsPanel } from './SkillDetailsPanel';
 
 // a → b → c, with a unlocked.
@@ -19,7 +20,7 @@ const tree: TreeState = {
   skills: { ...base.skills, b: { ...base.skills.b!, description: 'Second skill', cost: 3 } },
 };
 
-function renderPanel(selectedId: SkillId | null) {
+function renderPanel(selectedId: SkillId | null, mode: EditorMode = 'edit') {
   const onSelectSkill = vi.fn();
   const onActivate = vi.fn();
   const onPreview = vi.fn();
@@ -34,6 +35,7 @@ function renderPanel(selectedId: SkillId | null) {
       onPreview={onPreview}
       onEdit={onEdit}
       onDelete={onDelete}
+      mode={mode}
     />,
   );
   return { onSelectSkill, onActivate, onPreview, onEdit, onDelete, user: userEvent.setup() };
@@ -129,6 +131,7 @@ describe('SkillDetailsPanel', () => {
       onPreview: vi.fn(),
       onEdit: vi.fn(),
       onDelete: vi.fn(),
+      mode: 'edit' as const,
     };
     const user = userEvent.setup();
     const { rerender } = render(<SkillDetailsPanel {...props} selectedId="b" />);

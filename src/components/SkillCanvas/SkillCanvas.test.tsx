@@ -12,9 +12,13 @@ import { SkillTreeProvider } from '../../state/SkillTreeProvider';
 import { SAVE_DELAY_MS } from '../../state/usePersistentReducer';
 import { buildTree } from '../../test/treeBuilders';
 import { ThemeProvider } from '../../theme/ThemeProvider';
+import type { EditorMode } from '../SkillEditor/useEditorMode';
 import { SkillCanvas, type SkillCanvasProps } from './SkillCanvas';
 
-type HarnessProps = Pick<SkillCanvasProps, 'onActivate' | 'preview' | 'onPreview' | 'search'>;
+type HarnessProps = Pick<
+  SkillCanvasProps,
+  'mode' | 'onActivate' | 'onEditRequest' | 'onDeleteRequest' | 'preview' | 'onPreview' | 'search'
+>;
 
 /** The canvas with its selection held in state, as the editor holds it. */
 function CanvasWithSelection(props: HarnessProps) {
@@ -23,15 +27,20 @@ function CanvasWithSelection(props: HarnessProps) {
     <SkillCanvas
       selectedId={selectedId}
       onSelectedIdChange={setSelectedId}
-      onDeleteRequest={() => {}}
       showMatchesOnly={false}
       {...props}
     />
   );
 }
 
-function renderCanvas(preview: PreviewIntent | null = null, search: SearchResult | null = null) {
+function renderCanvas(
+  preview: PreviewIntent | null = null,
+  search: SearchResult | null = null,
+  mode: EditorMode = 'play',
+) {
   const onActivate = vi.fn();
+  const onEditRequest = vi.fn();
+  const onDeleteRequest = vi.fn();
   const onPreview = vi.fn();
   render(
     <ThemeProvider>
@@ -39,7 +48,10 @@ function renderCanvas(preview: PreviewIntent | null = null, search: SearchResult
         <SkillTreeProvider>
           <ReactFlowProvider>
             <CanvasWithSelection
+              mode={mode}
               onActivate={onActivate}
+              onEditRequest={onEditRequest}
+              onDeleteRequest={onDeleteRequest}
               preview={preview}
               onPreview={onPreview}
               search={search}
@@ -49,7 +61,7 @@ function renderCanvas(preview: PreviewIntent | null = null, search: SearchResult
       </FeedbackProvider>
     </ThemeProvider>,
   );
-  return { onActivate, onPreview };
+  return { onActivate, onEditRequest, onDeleteRequest, onPreview };
 }
 
 function focus(element: HTMLElement) {
@@ -81,7 +93,7 @@ describe('SkillCanvas', () => {
     saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']], unlocked: ['a'] }));
     renderCanvas();
 
-    const keys = 'Enter or Space: Unlock or re-lock. Arrow keys: Move. Delete: Delete.';
+    const keys = 'Enter or Space: Unlock or re-lock.';
     expect(await screen.findByRole('group', { name: 'a, Unlocked' })).toHaveAccessibleDescription(
       `No prerequisites. ${keys}`,
     );
@@ -124,35 +136,65 @@ describe('SkillCanvas', () => {
 
   // Clicks are sent directly: user-event's full pointer sequence also starts React Flow's
   // drag handling, which can't run in jsdom.
-  it('acts on a skill when it is clicked, but not when one of its handles is', async () => {
+  it('in Play mode, acts on a skill when it is clicked or tapped', async () => {
     saveTree(buildTree({ skills: ['a'] }));
     const { onActivate } = renderCanvas();
     const node = await screen.findByRole('group', { name: 'a, Available' });
-
-    const handle = node.querySelector<HTMLElement>('.react-flow__handle');
-    fireEvent.click(handle!);
-    expect(onActivate).not.toHaveBeenCalled();
 
     fireEvent.click(node);
-    expect(onActivate).toHaveBeenCalledWith('a');
+    expect(onActivate).toHaveBeenCalledExactlyOnceWith('a');
   });
 
-  it('on touch, selects a skill with the first tap and acts on the second', async () => {
+  it('in Edit mode, a click selects the skill and does nothing else', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { onActivate } = renderCanvas();
+    const { onActivate, onPreview } = renderCanvas(null, null, 'edit');
     const node = await screen.findByRole('group', { name: 'a, Available' });
-    const tap = () => {
-      fireEvent.pointerDown(node, { pointerType: 'touch' });
-      focus(node);
-      fireEvent.click(node);
-    };
 
-    tap();
+    fireEvent.mouseEnter(node);
+    focus(node);
+    fireEvent.click(node);
     expect(node).toHaveClass('selected');
     expect(onActivate).not.toHaveBeenCalled();
+    // Nothing would change, so there is nothing to preview.
+    expect(onPreview).not.toHaveBeenCalled();
+  });
 
-    tap();
-    expect(onActivate).toHaveBeenCalledWith('a');
+  it('in Edit mode, asks to edit with Enter or Space and to delete with Delete', async () => {
+    const user = userEvent.setup();
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onActivate, onEditRequest, onDeleteRequest } = renderCanvas(null, null, 'edit');
+    focus(await screen.findByRole('group', { name: 'a, Available' }));
+
+    await user.keyboard('{Enter}');
+    expect(onEditRequest).toHaveBeenCalledExactlyOnceWith('a');
+    await user.keyboard('{Delete}');
+    expect(onDeleteRequest).toHaveBeenCalledExactlyOnceWith('a');
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('in Play mode, never asks to edit or delete', async () => {
+    const user = userEvent.setup();
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onEditRequest, onDeleteRequest } = renderCanvas();
+    focus(await screen.findByRole('group', { name: 'a, Available' }));
+
+    await user.keyboard('{Delete}');
+    expect(onDeleteRequest).not.toHaveBeenCalled();
+    expect(onEditRequest).not.toHaveBeenCalled();
+  });
+
+  it('has its own zoom and fit buttons, each named and with its shortcut', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    renderCanvas();
+    await screen.findByRole('group', { name: 'a, Available' });
+
+    for (const [name, key] of [
+      ['Zoom in', '+'],
+      ['Zoom out', '-'],
+      ['Fit view', 'F'],
+    ]) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-keyshortcuts', key);
+    }
   });
 
   it('shows an empty canvas when there are no skills', () => {
@@ -210,11 +252,11 @@ describe('SkillCanvas', () => {
     );
   });
 
-  it('selects a skill and moves it with the keyboard, saving its new position', async () => {
+  it('in Edit mode, selects a skill and moves it with the keyboard, saving its new position', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     saveTree(buildTree({ skills: ['a'] }));
-    renderCanvas();
+    renderCanvas(null, null, 'edit');
 
     const node = await screen.findByRole('group', { name: 'a, Available' });
     // Keyboard only: focusing the node selects it, then the arrow key moves it.
