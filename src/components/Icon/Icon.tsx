@@ -16,6 +16,7 @@ const ICONS = {
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   alert: (
     <>
       <path d="M10.3 4.1 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0z" />
@@ -42,6 +43,10 @@ const ICONS = {
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
   chevron: <path d="m6 9 6 6 6-6" />,
+  filter: <path d="M4 5h16l-6.5 7.5V18l-3 1.5v-7z" />,
+  fit: (
+    <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6" />
