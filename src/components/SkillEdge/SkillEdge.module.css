@@ -125,4 +125,48 @@
       animation: fade-in var(--motion-duration-base) ease-out;
     }
   }
+
+  /* Edit mode: a connection under the pointer, and the selected one, are heavier. */
+  :global(.react-flow__edge.selectable):hover .edge {
+    stroke-width: 3;
+  }
+
+  .edge[data-selected] {
+    stroke-width: 3.5;
+  }
+
+  /* The selected connection's button, a small island at its middle. */
+  .toolbar {
+    display: flex;
+    padding: 2px;
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-floating);
+  }
+
+  .action {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: calc(var(--shape-radius) - 2px);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .action:hover {
+    background: var(--color-field);
+    color: var(--color-danger);
+  }
+
+  @media (pointer: coarse) {
+    .action {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
 }

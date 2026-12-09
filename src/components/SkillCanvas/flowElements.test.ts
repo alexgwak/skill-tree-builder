@@ -226,4 +226,20 @@ describe('toFlowEdges', () => {
       expect(edge.focusable).toBe(false);
     }
   });
+
+  it('makes connections selectable only when they can be edited, and only the selected one movable', () => {
+    for (const edge of toFlowEdges(tree, edgeView)) {
+      expect(edge).toMatchObject({ selectable: false, selected: false, reconnectable: false });
+    }
+
+    const [first, second] = toFlowEdges(tree, {
+      ...edgeView,
+      editable: true,
+      selectedEdgeId: tree.prerequisites[0]!.id,
+    });
+    expect(first).toMatchObject({ selectable: true, selected: true, reconnectable: true });
+    expect(second).toMatchObject({ selectable: true, selected: false, reconnectable: false });
+    // Never in the Tab order: the skill form edits prerequisites with the keyboard.
+    expect(first?.focusable).toBe(false);
+  });
 });

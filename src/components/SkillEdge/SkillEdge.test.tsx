@@ -1,11 +1,12 @@
-import { Position, type EdgeProps } from '@xyflow/react';
+import { Position, ReactFlowProvider, type EdgeProps } from '@xyflow/react';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SkillEdge, type SkillEdgeData, type SkillFlowEdge } from './SkillEdge';
 
 /**
  * Renders the edge on its own. It only draws a path from the coordinates React Flow
- * gives it, so it doesn't need a full flow (which can't lay out edges in jsdom anyway).
+ * gives it, so it doesn't need a full flow (which can't lay out edges in jsdom anyway),
+ * only the provider its toolbar looks for.
  */
 function renderEdge(data?: SkillEdgeData) {
   const props = {
@@ -22,9 +23,11 @@ function renderEdge(data?: SkillEdgeData) {
     data,
   } as EdgeProps<SkillFlowEdge>;
   const { container } = render(
-    <svg>
-      <SkillEdge {...props} />
-    </svg>,
+    <ReactFlowProvider>
+      <svg>
+        <SkillEdge {...props} />
+      </svg>
+    </ReactFlowProvider>,
   );
   return container.querySelector('.react-flow__edge-path');
 }
