@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { useFeedbackSettings } from '../../feedback/useFeedback';
+import { setCheatSheetPinned, useCheatSheetPinned } from '../../keyboard/cheatSheetSettings';
 import { isShortcut, keyBindingsIn, type KeyScope } from '../../keyboard/keyBindings';
 import { setShortcutsEnabled, useShortcutsEnabled } from '../../keyboard/shortcutSettings';
 import { useShortcut } from '../../keyboard/useShortcut';
@@ -51,6 +52,7 @@ export function SettingsMenu() {
 function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { preference, setPreference } = useTheme();
   const { settings, setSettings, canVibrate } = useFeedbackSettings();
+  const cheatSheetPinned = useCheatSheetPinned();
   const shortcutsEnabled = useShortcutsEnabled();
   const id = useId();
   const themeId = `${id}-theme`;
@@ -146,6 +148,15 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
                 type="checkbox"
                 checked={shortcutsEnabled}
                 onChange={(event) => setShortcutsEnabled(event.target.checked)}
+              />
+            </label>
+            <label className={styles.row}>
+              <span className={styles.label}>Pin shortcuts to the canvas</span>
+              <input
+                className={styles.switch}
+                type="checkbox"
+                checked={cheatSheetPinned}
+                onChange={(event) => setCheatSheetPinned(event.target.checked)}
               />
             </label>
           </div>

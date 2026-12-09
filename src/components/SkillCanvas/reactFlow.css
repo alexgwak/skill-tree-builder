@@ -43,10 +43,11 @@
 
   /*
    * Not the right edge, though: the details panel covers it only while a skill is
-   * selected, and whatever is in the bottom right corner shouldn't jump each time.
+   * selected, and whatever is in the bottom right corner shouldn't jump each time. It
+   * does make way for the pinned cheat sheet, which is in that corner (`--corner-end`).
    */
   .react-flow__panel.right {
-    right: var(--space-3);
+    right: var(--corner-end, var(--space-3));
   }
 
   .react-flow__panel.bottom {

@@ -3,10 +3,13 @@ import { getRelockCascade, getStatus } from '../../domain/graph';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
 import { ToastOutlet } from '../../feedback/Toasts';
+import { setCheatSheetPinned, useCheatSheetPinned } from '../../keyboard/cheatSheetSettings';
 import { useEscapeLayer } from '../../keyboard/escapeStack';
+import { useShortcut } from '../../keyboard/useShortcut';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { ConfirmDialog } from '../Dialog/ConfirmDialog';
+import { KeyboardCheatSheet } from '../KeyboardCheatSheet/KeyboardCheatSheet';
 import { SkillCanvas, type PreviewSource } from '../SkillCanvas/SkillCanvas';
 import { useCanvasNavigation } from '../SkillCanvas/useCanvasNavigation';
 import { SkillDetailsPanel } from '../SkillDetailsPanel/SkillDetailsPanel';
@@ -69,6 +72,8 @@ export function SkillEditor() {
     },
     selectedId,
   );
+  const cheatSheetPinned = useCheatSheetPinned();
+  useShortcut('cheatSheet', () => setCheatSheetPinned(!cheatSheetPinned));
 
   // The action to preview: the open dialog's, else what the pointer is on, else what has
   // focus. A dialog's preview shows straight away; the others after a short delay.
@@ -245,6 +250,7 @@ export function SkillEditor() {
         onEdit={(id) => setDialog({ type: 'edit', id })}
         onDelete={(id) => setDialog({ type: 'delete', id })}
       />
+      {cheatSheetPinned && <KeyboardCheatSheet onUnpin={() => setCheatSheetPinned(false)} />}
       {/* Empty: marks the part of the canvas the panels leave visible, for measuring. */}
       <div ref={viewRef} className={styles.view} />
       {dialog?.type === 'create' && (
