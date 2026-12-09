@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { useShortcut } from '../../keyboard/useShortcut';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
 import { SettingsMenu } from '../SettingsMenu/SettingsMenu';
@@ -20,17 +21,19 @@ interface ToolbarProps {
  * heading for screen readers, but isn't shown.
  */
 export function Toolbar({ onAddSkill, addSkillRef, search, notices }: ToolbarProps) {
+  const addSkillKey = useShortcut('addSkill', onAddSkill);
   return (
     <header className={styles.toolbar}>
       <h1 className="visually-hidden">Skill Tree Builder</h1>
       {search && <div className={styles.search}>{search}</div>}
       <div className={styles.actions}>
-        <Tooltip label="Add skill">
+        <Tooltip label="Add skill" shortcut={addSkillKey}>
           <Button
             ref={addSkillRef}
             variant="primary"
             iconOnly
             aria-label="Add skill"
+            aria-keyshortcuts={addSkillKey}
             onClick={onAddSkill}
           >
             <Icon name="plus" size={18} />

@@ -63,6 +63,31 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The shortcut that focuses the field, shown as a small key. */
+  .hint {
+    flex: none;
+    min-inline-size: 1.25rem;
+    margin-inline-end: var(--space-1);
+    padding: 0 var(--space-1);
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  /* No keyboard to press it on, and the field has focus already. */
+  .field:focus-within .hint {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .hint {
+      display: none;
+    }
+  }
+
   /* The buttons inside the field: show matches only, and clear. */
   .action {
     display: grid;
