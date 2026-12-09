@@ -36,8 +36,8 @@ describe('SettingsMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Match the system' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Match the system' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'System' })).toHaveFocus();
   });
 
   it('applies and saves a theme as soon as it is chosen', async () => {
@@ -49,11 +49,11 @@ describe('SettingsMenu', () => {
     expect(loadThemePreference()).toBe('dark');
   });
 
-  it('closes with Done, returning focus to the Settings button', async () => {
+  it('closes with its close button, returning focus to the Settings button', async () => {
     const { user } = renderMenu();
     const settings = screen.getByRole('button', { name: 'Settings' });
     await user.click(settings);
-    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(settings).toHaveFocus();

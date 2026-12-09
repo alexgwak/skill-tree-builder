@@ -4,57 +4,152 @@
     gap: var(--space-6);
   }
 
-  .group {
+  .section {
     display: grid;
-    gap: var(--space-1);
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: none;
+    gap: var(--space-2);
   }
 
-  .legend {
-    margin-block-end: var(--space-1);
-    padding: 0;
+  /* A quiet label over each group of settings. */
+  .heading {
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* A group of settings: one box, with a line between each row. */
+  .rows {
+    margin: 0;
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+  }
+
+  /* One setting: its name, and its control at the other end. */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-block-size: 2.75rem;
+    padding: var(--space-1) var(--space-3);
+    font-size: 0.875rem;
+  }
+
+  .row + .row {
+    border-block-start: var(--shape-border-width) solid var(--color-divider);
+  }
+
+  label.row {
+    cursor: pointer;
+  }
+
+  .row[data-disabled] .label {
+    color: var(--color-text-muted);
+  }
+
+  /* A choice of a few options, drawn as one control: the chosen segment is raised. */
+  .segments {
+    display: inline-flex;
+    padding: 2px;
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface);
+  }
+
+  .segment {
+    position: relative;
+    padding: var(--space-1) var(--space-3);
+    border-radius: calc(var(--shape-radius) - 2px);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .segment:hover {
+    color: var(--color-text);
+  }
+
+  .segment:has(input:checked) {
+    background: var(--color-surface-raised);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    color: var(--color-text);
     font-weight: 600;
   }
 
-  /* At least 24px tall, so each choice is easy to hit. */
-  .option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: 1.75rem;
+  .segment:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
 
-  .volume {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: 1.75rem;
-    padding-inline-start: var(--space-6);
+  /*
+   * A checkbox drawn as a switch. The knob moves as well as the color changing, so on and
+   * off aren't told apart by color alone.
+   */
+  .switch {
+    position: relative;
+    flex: none;
+    inline-size: 2.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--color-border);
+    appearance: none;
+    cursor: pointer;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
   }
 
-  .volume input {
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset-block: 2px;
+    inset-inline-start: 2px;
+    inline-size: 1rem;
+    border-radius: 50%;
+    background: var(--color-surface-raised);
+    transition: translate var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .switch:checked {
+    background: var(--color-accent);
+  }
+
+  .switch:checked::before {
+    background: var(--color-accent-text);
+    translate: 1rem 0;
+  }
+
+  .range {
     flex: 1;
     max-inline-size: 12rem;
   }
 
-  .volume:has(input:disabled) {
-    color: var(--color-text-muted);
-  }
-
   .hint {
-    margin-block-start: var(--space-1);
     color: var(--color-text-muted);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 
-  /* Touch screens: each choice at least 44px tall. */
-  @media (pointer: coarse) {
-    .option,
-    .volume {
-      min-block-size: 2.75rem;
+  @media (prefers-reduced-motion: reduce) {
+    .switch,
+    .switch::before {
+      transition: none;
+    }
+  }
+
+  /* The system draws its own colors: show a plain checkbox, which it knows how to draw. */
+  @media (forced-colors: active) {
+    .switch {
+      inline-size: 1rem;
+      block-size: 1rem;
+      border-radius: 0;
+      appearance: auto;
+    }
+
+    .switch::before {
+      content: none;
+    }
+
+    .segment:has(input:checked) {
+      outline: 2px solid Highlight;
     }
   }
 }
