@@ -9,6 +9,7 @@ export function toCssVariables(theme: ThemeTokens): Record<string, string> {
   const groups = {
     color: theme.color,
     shape: theme.shape,
+    shadow: theme.shadow,
     font: theme.font,
     motion: theme.motion,
   };

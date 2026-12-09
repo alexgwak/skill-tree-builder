@@ -8,6 +8,8 @@ describe('toCssVariables', () => {
   it('names each variable after its group and token, in kebab case', () => {
     expect(variables['--color-node-locked-bg']).toBe(themes.light.color.nodeLockedBg);
     expect(variables['--shape-radius']).toBe(themes.light.shape.radius);
+    expect(variables['--shape-radius-large']).toBe(themes.light.shape.radiusLarge);
+    expect(variables['--shadow-floating']).toBe(themes.light.shadow.floating);
     expect(variables['--font-family']).toBe(themes.light.font.family);
     expect(variables['--motion-duration-fast']).toBe(themes.light.motion.durationFast);
   });

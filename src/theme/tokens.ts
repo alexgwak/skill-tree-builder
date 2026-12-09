@@ -4,7 +4,7 @@
  * 1. Primitives (`palette`): raw values with no meaning attached. Only themes use them.
  * 2. Meanings (`ColorTokens`): what a color is for. Components and styles use only these,
  *    so a theme can change every color without touching a component.
- * 3. Shape, font, motion and sound: the rest of what a skin can change.
+ * 3. Shape, shadow, font, motion and sound: the rest of what a skin can change.
  *
  * Layout and spacing are structure, not skin, so they live in the base styles instead.
  */
@@ -16,6 +16,8 @@ export const palette = {
     50: '#f9fafb',
     100: '#f3f4f6',
     200: '#e5e7eb',
+    /** The lightest gray with 3:1 contrast against white and gray 50: for field outlines. */
+    450: '#878e9b',
     500: '#6b7280',
     600: '#4b5563',
     700: '#374151',
@@ -49,12 +51,25 @@ export interface ColorTokens {
   surface: string;
   /** Toolbar, panels and dialogs. */
   surfaceRaised: string;
+  /**
+   * Fields and other insets on a raised surface, and controls on one while the pointer is
+   * over them: a small step away from `surfaceRaised`, towards the text color.
+   */
+  field: string;
   /** Background of the skill tree canvas. */
   canvas: string;
   text: string;
   textMuted: string;
-  /** Borders of controls such as inputs. */
+  /**
+   * The outline of a field, which is what shows where to type: as quiet as it can be while
+   * keeping the 3:1 contrast WCAG asks of it, against the field and the surface around it.
+   */
   border: string;
+  /**
+   * The outline of a button, which its label already identifies: quieter still, so buttons
+   * blend into the surface they are on.
+   */
+  borderSubtle: string;
   /** Decorative separators that carry no information. */
   divider: string;
   /** Primary buttons. */
@@ -63,6 +78,9 @@ export interface ColorTokens {
   accentText: string;
   focusRing: string;
   danger: string;
+  /** Tooltips: the reverse of the surfaces, so they stand out from them. */
+  tooltipBg: string;
+  tooltipText: string;
 
   nodeLockedBg: string;
   nodeLockedBorder: string;
@@ -99,8 +117,15 @@ export interface ThemeTokens {
   colorScheme: 'light' | 'dark';
   color: ColorTokens;
   shape: {
+    /** Controls inside a surface: buttons, fields. */
     radius: string;
+    /** Surfaces that float over the canvas: the toolbar, the details panel, toasts. */
+    radiusLarge: string;
     borderWidth: string;
+  };
+  shadow: {
+    /** Lifts a floating surface off the canvas. */
+    floating: string;
   };
   font: {
     family: string;

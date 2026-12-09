@@ -15,17 +15,18 @@ type ColorName = keyof ColorTokens;
  */
 const requirements: [foreground: ColorName, backgrounds: ColorName[], minimum: number][] = [
   // Text
-  ['text', ['surface', 'surfaceRaised', 'canvas'], TEXT],
-  ['textMuted', ['surface', 'surfaceRaised', 'canvas'], TEXT],
+  ['text', ['surface', 'surfaceRaised', 'field', 'canvas'], TEXT],
+  ['textMuted', ['surface', 'surfaceRaised', 'field', 'canvas'], TEXT],
   ['danger', ['surface', 'surfaceRaised'], TEXT],
   ['accentText', ['accent'], TEXT],
+  ['tooltipText', ['tooltipBg'], TEXT],
   ['nodeLockedText', ['nodeLockedBg'], TEXT],
   ['nodeAvailableText', ['nodeAvailableBg'], TEXT],
   ['nodeUnlockedText', ['nodeUnlockedBg'], TEXT],
   ['nodeDimmedText', ['nodeDimmedBg'], TEXT],
 
   // Controls and focus
-  ['border', ['surface', 'surfaceRaised'], NON_TEXT],
+  ['border', ['surface', 'surfaceRaised', 'field'], NON_TEXT],
   ['accent', ['surface', 'surfaceRaised'], NON_TEXT],
   ['focusRing', ['surface', 'surfaceRaised', 'canvas'], NON_TEXT],
 
