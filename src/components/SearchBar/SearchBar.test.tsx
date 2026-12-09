@@ -71,11 +71,12 @@ describe('SearchBar', () => {
   it('offers to show matches only while searching', async () => {
     const user = userEvent.setup();
     render(<SearchHarness />);
-    expect(screen.queryByRole('checkbox', { name: 'Show matches only' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show matches only' })).toBeNull();
 
     await user.type(screen.getByRole('searchbox'), 'a');
-    const filter = screen.getByRole('checkbox', { name: 'Show matches only' });
+    const filter = screen.getByRole('button', { name: 'Show matches only' });
+    expect(filter).toHaveAttribute('aria-pressed', 'false');
     await user.click(filter);
-    expect(filter).toBeChecked();
+    expect(filter).toHaveAttribute('aria-pressed', 'true');
   });
 });

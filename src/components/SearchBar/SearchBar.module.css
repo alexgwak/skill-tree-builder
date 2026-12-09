@@ -2,29 +2,53 @@
   .search {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    min-inline-size: 0;
   }
 
+  /*
+   * Looks like the field: the input inside has no border of its own, so the match count
+   * and the buttons sit inside the same box as the text.
+   */
   .field {
-    position: relative;
     display: flex;
     align-items: center;
+    gap: var(--space-1);
+    inline-size: 16rem;
+    /* Lets the field shrink below the input's natural width on a narrow screen. */
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-2) var(--space-1);
+    border: var(--shape-border-width) solid var(--color-border);
+    border-radius: var(--shape-radius);
+    background: var(--color-field);
+  }
+
+  .field:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  /* The focus ring goes around the whole box, not the borderless input in it. */
+  .field:has(.input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 
   .icon {
-    position: absolute;
-    inset-inline-start: var(--space-2);
+    flex: none;
     color: var(--color-text-muted);
-    pointer-events: none;
   }
 
   .input {
-    inline-size: 14rem;
-    min-block-size: 2.25rem;
-    padding: var(--space-1) 2rem var(--space-1) 2rem;
-    border: var(--shape-border-width) solid var(--color-border);
-    border-radius: var(--shape-radius);
-    background: var(--color-surface);
+    flex: 1;
+    min-inline-size: 0;
+    align-self: stretch;
+    padding: 0 var(--space-1);
+    border: none;
+    background: none;
+  }
+
+  .input:focus-visible {
+    outline: none;
   }
 
   /* The field has its own clear button, which works in every browser. */
@@ -32,10 +56,17 @@
     appearance: none;
   }
 
-  .clear {
-    position: absolute;
-    inset-inline-end: var(--space-1);
+  .count {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The buttons inside the field: show matches only, and clear. */
+  .action {
     display: grid;
+    flex: none;
     place-items: center;
     inline-size: 1.5rem;
     block-size: 1.5rem;
@@ -47,57 +78,34 @@
     cursor: pointer;
   }
 
-  .clear:hover {
+  .action:hover {
     background: var(--color-surface-raised);
     color: var(--color-text);
   }
 
-  .count {
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-    white-space: nowrap;
+  /* On: filled with the accent color, not told apart by color alone. */
+  .action[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
-  .filter {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: 1.5rem;
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
-
-  /* Small screens: the field fills its row, and the count and filter wrap below it. */
+  /* Small screens: the field fills the bar. */
   @media (max-width: 48rem) {
-    .search {
-      flex-wrap: wrap;
-      inline-size: 100%;
-      gap: var(--space-1) var(--space-2);
-    }
-
+    .search,
     .field {
-      flex: 1 1 10rem;
-    }
-
-    .input {
       inline-size: 100%;
     }
   }
 
-  /* Touch screens: taller targets, and a bigger clear button. */
+  /* Touch screens: a taller field, and bigger buttons in it. */
   @media (pointer: coarse) {
-    .input {
+    .field {
       min-block-size: 2.75rem;
-      padding-inline-end: 2.75rem;
     }
 
-    .clear {
+    .action {
       inline-size: 2.25rem;
       block-size: 2.25rem;
-    }
-
-    .filter {
-      min-block-size: 2.75rem;
     }
   }
 }
