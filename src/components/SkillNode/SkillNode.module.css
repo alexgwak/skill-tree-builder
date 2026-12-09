@@ -117,12 +117,42 @@
     font-size: 0.75rem;
   }
 
+  /*
+   * A connection point, centered on the middle of the skill's border.
+   *
+   * The handle itself is an invisible box that never changes size: React Flow measures it
+   * to know where connections end, at times this stylesheet can't predict. The square that
+   * is seen is its `::after`, which is free to grow under the pointer without moving where
+   * connections end.
+   *
+   * React Flow centers handles with `transform`; `translate` does the same and leaves
+   * `transform` free.
+   */
   .handle {
     inline-size: 0.625rem;
     block-size: 0.625rem;
+    border: none;
+    background: none;
+    transform: none;
+  }
+
+  .handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     border: var(--shape-border-width) solid var(--node-border);
     background: var(--node-bg);
     transition: scale var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .handle:global(.react-flow__handle-top) {
+    inset-block-start: calc(var(--shape-border-width) / -2);
+    translate: -50% -50%;
+  }
+
+  .handle:global(.react-flow__handle-bottom) {
+    inset-block-end: calc(var(--shape-border-width) / -2);
+    translate: -50% 50%;
   }
 
   /*
@@ -161,12 +191,13 @@
   }
 
   /* Handles grow as the pointer nears them, and more while a connection can end there. */
-  .node:hover .handle {
+  .node:hover .handle::after {
     scale: 1.4;
   }
 
-  .handle:hover,
-  .handle:global(.connectingto) {
+  /* Written to outrank the rule above, which also applies while a handle is hovered. */
+  .node .handle:hover::after,
+  .node .handle:global(.connectingto)::after {
     scale: 1.8;
   }
 
@@ -312,7 +343,7 @@
   /* Reduced motion keeps the information and drops the movement. */
   @media (prefers-reduced-motion: reduce) {
     .node,
-    .handle {
+    .handle::after {
       transition: none;
     }
 
