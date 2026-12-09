@@ -25,6 +25,8 @@ export function cueOf(tree: TreeState, event: FeedbackEvent): Cue | null {
       return relockCue(event.ids);
     case 'prerequisite/added':
       return event.relock ? relockCue(event.relock.relocked) : 'connect';
+    case 'prerequisite/removed':
+      return 'delete';
     case 'unlock/rejected':
     case 'connection/rejected':
     case 'tree/load-failed':

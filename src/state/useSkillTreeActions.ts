@@ -32,6 +32,16 @@ export interface SkillTreeActions {
   relockSkill: (id: SkillId) => void;
   /** Adds the prerequisite `source → target`, or explains why it can't be added. */
   connect: (source: SkillId, target: SkillId) => void;
+  /** Removes the prerequisite `source → target`. */
+  disconnect: (source: SkillId, target: SkillId) => void;
+  /**
+   * Moves a prerequisite: `from` is removed and `to` added, as one change. If `to` can't
+   * be added, nothing changes and the reason is explained.
+   */
+  reconnect: (
+    from: { source: SkillId; target: SkillId },
+    to: { source: SkillId; target: SkillId },
+  ) => void;
 }
 
 /** Whether two lists hold the same ids, in any order. */
@@ -153,6 +163,58 @@ export function useSkillTreeActions(): SkillTreeActions {
           report({ type: 'connection/rejected', reason: 'duplicate', source, target }, before);
         }
         // A skill dropped on itself, or an unknown skill: nothing to explain.
+      },
+
+      disconnect: (source, target) => {
+        const before = latest.current;
+        if (
+          !before.prerequisites.some((edge) => edge.source === source && edge.target === target)
+        ) {
+          return;
+        }
+        const after = apply(treeActions.removePrerequisite(source, target));
+        const available =
+          getStatus(before, target) === 'locked' && getStatus(after, target) === 'available';
+        report({ type: 'prerequisite/removed', source, target, available }, after);
+      },
+
+      reconnect: (from, to) => {
+        if (from.source === to.source && from.target === to.target) {
+          return; // Dropped back where it was.
+        }
+        const before = latest.current;
+        // Checked against the tree without the old connection, which is what will be left.
+        const without = treeReducer(
+          before,
+          treeActions.removePrerequisite(from.source, from.target),
+        );
+        const check = validateConnection(without, to.source, to.target);
+        if (check.ok) {
+          apply(treeActions.removePrerequisite(from.source, from.target));
+          const after = apply(treeActions.addPrerequisite(to.source, to.target));
+          report(
+            {
+              type: 'prerequisite/added',
+              source: to.source,
+              target: to.target,
+              relock: relockedBy(before, after, to.target),
+            },
+            after,
+          );
+        } else if (check.reason === 'cycle') {
+          report(
+            {
+              type: 'connection/rejected',
+              reason: 'cycle',
+              source: to.source,
+              target: to.target,
+              path: check.path,
+            },
+            before,
+          );
+        } else if (check.reason === 'duplicate') {
+          report({ type: 'connection/rejected', reason: 'duplicate', ...to }, before);
+        }
       },
     };
   }, [dispatch, report]);

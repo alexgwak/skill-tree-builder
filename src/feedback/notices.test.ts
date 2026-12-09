@@ -30,6 +30,16 @@ describe('describeEvent', () => {
     ).toBe('a is now a prerequisite of c.');
   });
 
+  it('says a prerequisite was removed, and when that made the skill available', () => {
+    const removed = { type: 'prerequisite/removed', source: 'a', target: 'c' } as const;
+    expect(describeEvent(tree, { ...removed, available: false }).message).toBe(
+      'a is no longer a prerequisite of c.',
+    );
+    expect(describeEvent(tree, { ...removed, available: true }).message).toBe(
+      'a is no longer a prerequisite of c, which is now available.',
+    );
+  });
+
   it('says which skills an unlock made available', () => {
     expect(describeEvent(tree, { type: 'skill/unlocked', id: 'b', available: ['c'] }).message).toBe(
       'Unlocked b. c is now available.',

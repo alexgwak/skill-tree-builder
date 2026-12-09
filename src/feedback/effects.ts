@@ -91,6 +91,8 @@ export function effectsOf(tree: TreeState, event: FeedbackEvent): Effects {
         edges: Object.fromEntries(edges.map((id) => [id, 'rejected' as const])),
       };
     }
+    case 'prerequisite/removed':
+      return { nodes: event.available ? nodes([event.target], 'available') : {}, edges: {} };
     case 'skill/deleted':
     case 'search/matched':
     case 'tree/load-failed':

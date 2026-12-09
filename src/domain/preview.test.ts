@@ -86,6 +86,27 @@ describe('getPreview', () => {
     });
   });
 
+  it('shows the connection a removal would take away, and the skill it would free', () => {
+    // d needs b and c, and only b is unlocked. Without c → d it would be available;
+    // without b → d it would still wait for c.
+    const tree = buildTree({ ...spec, unlocked: ['a', 'b'] });
+    expect(getPreview(tree, { type: 'disconnect', source: 'c', target: 'd' })).toEqual({
+      nodes: { d: 'gain' },
+      edges: { 'c->d': 'remove' },
+    });
+    expect(getPreview(tree, { type: 'disconnect', source: 'b', target: 'd' })).toEqual({
+      nodes: {},
+      edges: { 'b->d': 'remove' },
+    });
+  });
+
+  it('shows nothing for removing a connection that isn’t there', () => {
+    expect(getPreview(buildTree(spec), { type: 'disconnect', source: 'a', target: 'e' })).toEqual({
+      nodes: {},
+      edges: {},
+    });
+  });
+
   it('shows nothing for unknown skills', () => {
     const tree = buildTree(spec);
     expect(getPreview(tree, { type: 'activate', id: 'missing' })).toEqual({ nodes: {}, edges: {} });

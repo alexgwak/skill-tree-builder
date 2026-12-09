@@ -1,5 +1,6 @@
 import {
   getAncestors,
+  getMissingPrerequisites,
   getNewlyAvailable,
   getRelockCascade,
   getStatus,
@@ -13,7 +14,9 @@ export type PreviewIntent =
   | { type: 'activate'; id: SkillId }
   | { type: 'delete'; id: SkillId }
   /** Adding the prerequisite `source → target`, while it is being dragged. */
-  | { type: 'connect'; source: SkillId; target: SkillId };
+  | { type: 'connect'; source: SkillId; target: SkillId }
+  /** Removing the prerequisite `source → target`. */
+  | { type: 'disconnect'; source: SkillId; target: SkillId };
 
 /**
  * How a skill is affected:
@@ -37,8 +40,8 @@ const EMPTY: Preview = { nodes: {}, edges: {} };
 
 /** A stable key for an intent, to tell when it changes. */
 export function intentKey(intent: PreviewIntent): string {
-  return intent.type === 'connect'
-    ? `connect:${intent.source}:${intent.target}`
+  return intent.type === 'connect' || intent.type === 'disconnect'
+    ? `${intent.type}:${intent.source}:${intent.target}`
     : `${intent.type}:${intent.id}`;
 }
 
@@ -93,6 +96,23 @@ export function getPreview(tree: TreeState, intent: PreviewIntent | null): Previ
       tree.skills[target]?.unlocked &&
       !tree.skills[source]?.unlocked;
     return breaksTarget ? relockPreview(tree, target) : EMPTY;
+  }
+  if (intent.type === 'disconnect') {
+    // The connection that would go, and the skill it would free up, if it is all that
+    // skill is waiting for.
+    const { source, target } = intent;
+    const edge = tree.prerequisites.find(
+      (candidate) => candidate.source === source && candidate.target === target,
+    );
+    if (!edge) {
+      return EMPTY;
+    }
+    const missing = getMissingPrerequisites(tree, target);
+    const freesTarget = missing.length === 1 && missing[0] === source;
+    return {
+      nodes: freesTarget ? { [target]: 'gain' } : {},
+      edges: { [edge.id]: 'remove' },
+    };
   }
 
   const { id } = intent;

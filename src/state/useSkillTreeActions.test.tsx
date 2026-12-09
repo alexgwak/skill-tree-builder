@@ -143,4 +143,91 @@ describe('useSkillTreeActions', () => {
     expect(tree().skills.b?.unlocked).toBe(true);
     expect(announced()).toBe('Unlocked b. Every skill is unlocked!');
   });
+
+  describe('removing and moving a prerequisite', () => {
+    const edges = (tree: TreeState) =>
+      tree.prerequisites.map((edge) => `${edge.source}->${edge.target}`).sort();
+
+    it('removes a prerequisite, and says when that makes the skill available', () => {
+      const { run, tree } = renderActions(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
+      run((actions) => actions.disconnect('a', 'b'));
+
+      expect(edges(tree())).toEqual([]);
+      expect(announced()).toBe('a is no longer a prerequisite of b, which is now available.');
+    });
+
+    it('says only that it is gone when the skill still waits for another', () => {
+      const { run } = renderActions(
+        buildTree({
+          skills: ['a', 'b', 'c'],
+          edges: [
+            ['a', 'c'],
+            ['b', 'c'],
+          ],
+        }),
+      );
+      run((actions) => actions.disconnect('a', 'c'));
+      expect(announced()).toBe('a is no longer a prerequisite of c.');
+    });
+
+    it('ignores a prerequisite that isn’t there', () => {
+      const { run, tree } = renderActions(buildTree({ skills: ['a', 'b'] }));
+      run((actions) => actions.disconnect('a', 'b'));
+      expect(edges(tree())).toEqual([]);
+      expect(announced()).toBe('');
+    });
+
+    it('moves a prerequisite to another skill as one change', () => {
+      const { run, tree } = renderActions(
+        buildTree({ skills: ['a', 'b', 'c'], edges: [['a', 'b']] }),
+      );
+      run((actions) =>
+        actions.reconnect({ source: 'a', target: 'b' }, { source: 'a', target: 'c' }),
+      );
+
+      expect(edges(tree())).toEqual(['a->c']);
+      expect(announced()).toBe('a is now a prerequisite of c.');
+    });
+
+    it('re-locks an unlocked skill whose new prerequisite isn’t unlocked', () => {
+      const { run, tree } = renderActions(
+        buildTree({ skills: ['a', 'b', 'c'], edges: [['a', 'b']], unlocked: ['a', 'b'] }),
+      );
+      run((actions) =>
+        actions.reconnect({ source: 'a', target: 'b' }, { source: 'c', target: 'b' }),
+      );
+
+      expect(edges(tree())).toEqual(['c->b']);
+      expect(tree().skills.b?.unlocked).toBe(false);
+      expect(toasts()[0]).toHaveTextContent('b was re-locked: c is now required.');
+    });
+
+    it('changes nothing when the new place would close a loop, and says why', () => {
+      // a → b → c: moving a → b to c → b would make b and c each need the other.
+      const { run, tree } = renderActions(
+        buildTree({
+          skills: ['a', 'b', 'c'],
+          edges: [
+            ['a', 'b'],
+            ['b', 'c'],
+          ],
+        }),
+      );
+      run((actions) =>
+        actions.reconnect({ source: 'a', target: 'b' }, { source: 'c', target: 'b' }),
+      );
+
+      expect(edges(tree())).toEqual(['a->b', 'b->c']);
+      expect(toasts()).toHaveLength(1);
+    });
+
+    it('changes nothing when it is dropped back where it was', () => {
+      const { run, tree } = renderActions(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
+      run((actions) =>
+        actions.reconnect({ source: 'a', target: 'b' }, { source: 'a', target: 'b' }),
+      );
+      expect(edges(tree())).toEqual(['a->b']);
+      expect(toasts()).toHaveLength(0);
+    });
+  });
 });
