@@ -1,0 +1,50 @@
+@layer components {
+  /* One control: a recessed track, with the chosen segment raised out of it. */
+  .segments {
+    display: inline-flex;
+    padding: 2px;
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface);
+    font-size: 0.875rem;
+  }
+
+  .segment {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: var(--space-1) var(--space-3);
+    border-radius: calc(var(--shape-radius) - 2px);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .segment:hover {
+    color: var(--color-text);
+  }
+
+  .segment:has(input:checked) {
+    background: var(--color-surface-raised);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .segment:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .segment {
+      min-block-size: 2.5rem;
+    }
+  }
+
+  /* The system draws its own colors, so the chosen segment gets an outline instead. */
+  @media (forced-colors: active) {
+    .segment:has(input:checked) {
+      outline: 2px solid Highlight;
+    }
+  }
+}
