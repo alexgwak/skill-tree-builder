@@ -139,12 +139,12 @@ A click on a skill could mean "select this" or "unlock this". Doing both at once
 | Click a connection        | Selects it (§5.4)                                   | Nothing                                             |
 | Enter or Space on a skill | Opens the skill form                                | Unlocks or re-locks it                              |
 | Delete on a skill         | Asks to delete it                                   | Nothing                                             |
-| Hover or keyboard focus   | Nothing                                             | Shows the details card and the preview (§5.2, §5.3) |
+| Hover or keyboard focus   | Nothing                                             | Shows the preview (§5.2)                            |
 
 - **Play selects nothing.** A click acts on a skill and lets go of it. Selection exists only in Edit mode, where it is what the buttons and the arrow keys apply to.
 - **Where it starts.** A tree with skills opens in Play, so a click on a skill unlocks it from the first visit. An empty tree opens in Edit. After that, the mode last used.
 - **Adding a skill switches to Edit,** since it is editing.
-- **A locked skill clicked in Play** is refused with a short shake, its details card says what it needs, and a toast repeats it.
+- **A locked skill clicked in Play** is refused with a short shake, and a toast says what it needs.
 
 React Flow tells drags apart from clicks, so moving a skill never acts on it. React Flow's own delete key is replaced with the app's delete action, so deleting always goes through the preview, the confirmation and the reducer.
 
@@ -171,10 +171,14 @@ Rules:
 
 ### 5.3 A skill's details
 
-There is no details panel. What a skill is, and what can be done to it, is shown on the skill.
+There is no details panel and nothing to hover for. What a skill is, and what can be done to it, is shown on the skill, the same way with a mouse, a keyboard and a finger.
 
-- **Edit mode:** the selected skill has Edit and Delete buttons beside it, above its right end, clear of the connection coming into its middle. The form shows everything about the skill.
-- **Play mode:** a card beside the skill shows its name, status, description and cost, and for a locked skill what it needs. It shows for the skill under the pointer or with keyboard focus, after the preview's delay, and Escape closes it. Long descriptions are cut to a few lines, since the card can't scroll; the form has the whole text.
+- **On the skill:** its status icon and name on the first line, its description below in up to three lines, and its cost in a pill at the bottom, worded in points ("2 points"). Every skill is the same size (220 by 112 pixels), so rows and connections line up.
+- **The description is secondary text:** smaller, regular weight, and in a quieter color than the name. Each theme gives every status a description color that is as quiet as small text on it can be (4.5:1), and the contrast test checks it (§9.5). The cost pill is the skill's background with a little of its text color mixed in.
+- **Text that fits.** The skill form limits a name to 24 characters and a description to 90, shows how much is used, and stops taking text at the limit. Unusually wide text, or text saved before the limits, is cut with an ellipsis on the skill; the form asks for a shorter one the next time the skill is edited.
+- **Status has no text label.** The icon, the color and the border style show it, and screen readers hear it in the skill's name (§10.3).
+- **Edit mode:** the selected skill has Edit and Delete buttons beside it, above its right end, clear of the connection coming into its middle.
+- **Why not a card on hover.** An earlier version showed the details in a card beside the skill. A touch screen has no hover, so there the card showed on every tap and on a press and hold: one tap did two things, the card covered the canvas until something else was pressed, and the hold was hard to discover. Tapping a skill is the most common thing done in Play mode and reading a long description the least, so the details moved onto the skill and the card was removed.
 - **Screen readers** hear the description and cost as part of the skill (§10.3), in both modes.
 
 ### 5.4 Connections
@@ -230,7 +234,7 @@ Search text is UI state and is not saved.
 - Every interactive element has hover, focus and pressed states.
 - Available skills have a gentle pulse.
 - Connection handles grow as the pointer gets close.
-- In Play mode, the details card and consequence previews (§5.2, §5.3).
+- In Play mode, consequence previews (§5.2).
 
 ### 7.2 Action (the moment of input)
 
@@ -337,7 +341,7 @@ export const themes = { light: { ... }, dark: { ... } } satisfies Record<string,
 
 Themes are plain data, so a Vitest test loops through every theme and checks each pair against WCAG AA:
 
-- text: 4.5:1
+- text: 4.5:1, including each status's description color on its skill
 - non-text UI (borders, focus rings, edges, icons): 3:1
 - dimmed states included
 
@@ -347,8 +351,8 @@ A theme change that breaks contrast fails CI.
 
 The base design is quiet on purpose:
 
-- system font, neutral grays, green for unlocked
-- surfaces that float over the canvas (the toolbar, dialogs, cards, toasts) share one look: a hairline border, a 12px radius and a soft shadow
+- system font, neutral grays, green for unlocked (a step darker than the accent in the light theme, so the description on it can be quieter than white)
+- surfaces that float over the canvas (the toolbar, dialogs, the shortcuts card, toasts) share one look: a hairline border, a 12px radius and a soft shadow
 - buttons have a border as quiet as those surfaces, since their labels identify them; fields have the lightest outline that still meets 3:1 contrast (§10.5)
 - scrollbars are a thin thumb with no track
 - light and dark themes, both passing AA
@@ -383,7 +387,7 @@ There are two kinds of key, handled differently:
 ### 10.3 Names and descriptions
 
 - Each node's accessible name gives its name and status, e.g. "Skill A, Available".
-- Its description gives the skill's own description and cost, prerequisite progress and the consequence preview, e.g. "Cost 2. 2 of 2 prerequisites unlocked. Unlocking makes Skill C available."
+- Its description gives the skill's own description and cost, prerequisite progress and the consequence preview, e.g. "Costs 2 points. 2 of 2 prerequisites unlocked. Unlocking makes Skill C available."
 - The canvas has a label and short instructions.
 
 ### 10.4 Announcements
@@ -394,7 +398,7 @@ There are two kinds of key, handled differently:
 
 ### 10.5 Color and targets
 
-- Contrast meets AA (§9.5). Status is never shown by color alone: icon, text label and border style each show it too (1.4.1).
+- Contrast meets AA (§9.5). Status is never shown by color alone: the icon and the border style show it too (1.4.1).
 - A field's outline has 3:1 contrast against the field and the surface around it (1.4.11). Buttons have a quieter border, which the rule allows because their labels identify them. When the user asks for more contrast, buttons get the field's outline too.
 - Targets are at least 24×24px (2.5.8). On touch screens, buttons, fields, choices and connection handles are at least 44px; a handle's extra area reaches mostly away from its skill, so pressing near a skill's edge still presses the skill.
 - Motion respects `prefers-reduced-motion` (§7.4).
@@ -412,7 +416,8 @@ There are two kinds of key, handled differently:
 - **The page never scrolls,** at any size.
 - **Below 48rem (768px)** the toolbar spans the screen so the search field has room. Nothing else changes: with no details panel there is no sheet to make room for.
 - React Flow already supports touch pan, pinch-zoom and dragging.
-- **Touch in Play mode:** a tap acts on the skill, and its details card shows. Pressing and holding a skill for half a second shows the card and the preview without acting, as hovering does with a mouse; a finger that moves is panning instead. The card stays until something else is pressed. On a small screen it sits above the skill, clear of the finger.
+- **Touch in Play mode:** a tap acts on the skill, and does nothing else. A skill's details are on the skill (§5.3), so touch needs no stand-in for hovering.
+- On touch screens the text in a form field is 16px. iOS zooms the page into a focused field with smaller text.
 - On touch screens (`@media (pointer: coarse)`), buttons, fields, choices and connection handles are at least 44px.
 - Prerequisites can be edited in the form instead of by dragging (§5.7).
 - The pinned shortcuts card is hidden on small or short screens.
@@ -479,7 +484,7 @@ App
                   ├─ Toolbar (mode switch, SearchBar, Add skill, SettingsMenu, ToastOutlet)
                   ├─ main
                   │   └─ SkillCanvas (React Flow, zoom buttons)
-                  │       ├─ SkillNode (custom node: buttons, SkillDetailsCard)
+                  │       ├─ SkillNode (custom node: details, buttons)
                   │       └─ SkillEdge (custom edge: Delete button)
                   ├─ KeyboardCheatSheet (while pinned)
                   ├─ SkillForm (dialog)
@@ -488,7 +493,7 @@ App
 
 **React Flow only renders.** Its `nodes` and `edges` are built from `TreeState` plus UI state (mode, search, selection, previews) with `useMemo`. Node drags dispatch a move. How React Flow's measured sizes and selection are handled in controlled mode follows the React Flow v12 documentation.
 
-**Nodes and edges get the rest through context.** React Flow renders them itself and passes only their data, so the canvas provides the mode, which skill's card is showing, and how to ask for an edit or a delete.
+**Nodes and edges get the rest through context.** React Flow renders them itself and passes only their data, so the canvas provides the mode, and how to ask for an edit or a delete.
 
 **Handles are measured boxes.** React Flow measures a node's handles to know where connections end, at times the app can't predict. So the handle itself is an invisible box that never changes size, and the square that is seen is drawn on top of it and is the only part that grows under the pointer. A new skill's handles are measured again once it has finished growing in.
 
@@ -502,8 +507,8 @@ App
 | State                  | `useSkillTreeActions`: checks, the events reported, rejections; delayed saving; loading and save failures                                                                                                             |
 | Feedback               | The message, effects and sound for each event; toasts; the feedback service against a fake Web Audio and `vibrate`                                                                                                    |
 | Keyboard               | The key list, shortcuts (typing, dialogs, modifiers, the off switch), and the order Escape dismisses things in                                                                                                        |
-| Components             | SkillForm (validation, prerequisites, focus returning), SkillNode (names, status attributes), SkillCanvas in each mode and by touch, SearchBar, dialogs, tooltips, settings                                           |
-| Integration            | The whole editor: adding, editing, connecting, unlocking, re-locking with a cascade, deleting, previews, search, modes, the details card, Escape, and keyboard paths (skip link, Tab order, focus after each action)  |
+| Components             | SkillForm (validation, prerequisites, focus returning), SkillNode (name, description, cost, status attributes), SkillCanvas in each mode and by touch, SearchBar, dialogs, tooltips, settings                         |
+| Integration            | The whole editor: adding, editing, connecting, unlocking, re-locking with a cascade, deleting, previews, search, modes, a skill's details, Escape, and keyboard paths (skip link, Tab order, focus after each action) |
 | Accessibility          | axe on the rendered app (§10.6)                                                                                                                                                                                       |
 
 React Flow needs `ResizeObserver` and `DOMMatrix` faked in jsdom. Because the rules live outside React Flow, most tests don't need those fakes.
@@ -538,6 +543,7 @@ jsdom has no layout, so what depends on real sizes and positions is checked by h
 | 13  | `feat/edit-play-modes`  | Edit and Play modes, on-skill buttons and details card, connections        |
 | 14  | `feat/canvas-behaviour` | Grid snapping, following the window, handle fixes                          |
 | 15  | `docs/demo-and-docs`    | Demo tree; README, DESIGN.md and CHANGELOG brought up to date              |
+| 16  | `feat/details-in-node`  | A skill's description and cost on the skill; the details card removed      |
 
 ## 17. Possible extensions
 
