@@ -3,6 +3,7 @@ import { getRelockCascade, getStatus } from '../../domain/graph';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
 import { ToastOutlet } from '../../feedback/Toasts';
+import { useEscapeLayer } from '../../keyboard/escapeStack';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { ConfirmDialog } from '../Dialog/ConfirmDialog';
@@ -56,6 +57,18 @@ export function SkillEditor() {
   const addSkillRef = useRef<HTMLButtonElement>(null);
   const search = useSkillSearch(tree);
   const mainId = useId();
+  // Escape closes the selected skill's details. Selecting another skill counts as new.
+  useEscapeLayer(
+    selectedId !== null,
+    () => {
+      setSelectedId(null);
+      // Left focused, the skill would look selected still, with its focus ring.
+      if (document.activeElement?.closest('.react-flow__node')) {
+        (document.activeElement as HTMLElement).blur();
+      }
+    },
+    selectedId,
+  );
 
   // The action to preview: the open dialog's, else what the pointer is on, else what has
   // focus. A dialog's preview shows straight away; the others after a short delay.

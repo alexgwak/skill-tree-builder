@@ -449,3 +449,64 @@ describe('searching', () => {
     expect(await screen.findByRole('group', { name: /^d,/ })).toBeInTheDocument();
   });
 });
+
+describe('Escape', () => {
+  const details = () => screen.queryByRole('complementary');
+
+  it('closes the selected skill’s details', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await selectNode('a, Available');
+    expect(details()).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(details()).toBeNull();
+  });
+
+  it('steps back through what was done, latest first, wherever focus is', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await selectNode('a, Available');
+    const search = screen.getByRole('searchbox');
+    await user.click(search);
+    await user.type(search, 'a');
+
+    // The search, then focus in the field, then the details opened before both.
+    await user.keyboard('{Escape}');
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(details()).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(search).not.toHaveFocus();
+    expect(details()).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(details()).toBeNull();
+  });
+
+  it('closes details opened after a search first, then clears the search', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'a');
+    await selectNode('a, Available');
+
+    await user.keyboard('{Escape}');
+    expect(details()).toBeNull();
+    expect(search).toHaveValue('a');
+
+    await user.keyboard('{Escape}');
+    expect(search).toHaveValue('');
+  });
+
+  it('only closes a dialog while one is open', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp();
+    await selectNode('a, Available');
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    await user.keyboard('{Escape}');
+    expect(details()).toBeInTheDocument();
+  });
+});

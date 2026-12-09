@@ -1,4 +1,5 @@
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEscapeLayer } from '../../keyboard/escapeStack';
 import { matchesKey } from '../../keyboard/keyBindings';
 import { useShortcut } from '../../keyboard/useShortcut';
 import { Icon } from '../Icon/Icon';
@@ -21,7 +22,7 @@ const describeCount = (count: number) =>
 
 /**
  * Searches skills by name. Enter goes to the first match, and Escape or the clear button
- * clears the search.
+ * clears the search. Escape again leaves the field.
  *
  * Everything a search adds stays inside the field, so nothing around it moves: the number
  * of matches, a toggle that hides everything but the matches, and the clear button. Screen
@@ -39,13 +40,17 @@ export function SearchBar({
   const countId = useId();
   const searchKey = useShortcut('search', () => inputRef.current?.focus());
 
+  // Escape leaves the field, and clears a search, as two separate steps. A search counts
+  // as new each time focus enters or leaves the field: with focus in it, Escape clears
+  // first and leaves second; from elsewhere, the search is the latest thing to clear.
+  const [focused, setFocused] = useState(false);
+  useEscapeLayer(focused, () => inputRef.current?.blur());
+  useEscapeLayer(query !== '', () => onQueryChange(''), focused);
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (matchesKey('goToMatch', event)) {
       event.preventDefault();
       onSubmit();
-    } else if (event.key === 'Escape' && query !== '') {
-      event.preventDefault();
-      onQueryChange('');
     }
   };
 
@@ -71,6 +76,8 @@ export function SearchBar({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={onKeyDown}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
         />
         {matchCount !== null && (
           <>
