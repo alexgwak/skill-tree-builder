@@ -40,8 +40,25 @@ describe('toFlowNodes', () => {
         data: { name: 'b', status: 'available' },
         position: { x: 200, y: 0 },
       },
-      { id: 'c', type: 'skill', data: { name: 'c', status: 'locked' }, position: { x: 400, y: 0 } },
+      {
+        id: 'c',
+        type: 'skill',
+        // A locked skill also says what it needs.
+        data: { name: 'c', status: 'locked', requirement: 'Unlock b first.' },
+        position: { x: 400, y: 0 },
+      },
     ]);
+  });
+
+  it('gives each node its description and cost, for the details card', () => {
+    const described = {
+      ...tree,
+      skills: { ...tree.skills, a: { ...tree.skills.a!, description: 'First skill', cost: 2 } },
+    };
+    expect(toFlowNodes(described, view)[0]?.data).toMatchObject({
+      description: 'First skill',
+      cost: 2,
+    });
   });
 
   it('lists the nodes in the order they read on the canvas, which Tab follows', () => {

@@ -12,6 +12,9 @@
    */
   .canvas[data-mode='play'] :global(.react-flow__node) {
     cursor: pointer;
+    /* A press and hold shows the skill's details, not the browser's menu or a selection. */
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 
   .canvas[data-mode='play'] :global(.react-flow__handle) {

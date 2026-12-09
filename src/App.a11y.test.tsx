@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -82,13 +82,17 @@ describe('accessibility checks (axe)', () => {
     act(() => {
       node.focus();
     });
-    const panel = within(screen.getByRole('complementary', { name: 'a' }));
 
     await user.click(screen.getByRole('button', { name: 'Add skill' }));
     expect(await violations()).toEqual([]);
     await user.keyboard('{Escape}');
 
-    await user.click(panel.getByRole('button', { name: 'Delete' }));
+    // Add skill switched to Edit mode, where a selected skill has its buttons.
+    act(() => {
+      node.blur();
+      node.focus();
+    });
+    await user.click(screen.getByRole('button', { name: 'Delete a' }));
     expect(await violations()).toEqual([]);
     await user.keyboard('{Escape}');
 

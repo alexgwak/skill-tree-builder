@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { intentKey, type PreviewIntent } from '../../domain/preview';
 
 /** How long the pointer or focus must rest on something before its preview shows. */
@@ -37,8 +37,6 @@ export function usePreview(requested: PreviewIntent | null, immediate = false) {
   }, [key, immediate]);
 
   const visible = key !== null && key !== dismissedKey && (immediate || shownKey === key);
-  return {
-    preview: visible ? requested : null,
-    dismiss: () => setDismissedKey(key),
-  };
+  const dismiss = useCallback(() => setDismissedKey(key), [key]);
+  return { preview: visible ? requested : null, dismiss };
 }

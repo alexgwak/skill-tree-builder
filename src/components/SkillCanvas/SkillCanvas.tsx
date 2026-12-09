@@ -26,13 +26,14 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type SetStateAction,
 } from 'react';
 import { getStatuses, validateConnection } from '../../domain/graph';
 import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
-import { useActiveEffects } from '../../feedback/useFeedback';
+import { useActiveEffects, useFeedbackSettings } from '../../feedback/useFeedback';
 import { describeKeys, matchesKey } from '../../keyboard/keyBindings';
 import { useShortcut } from '../../keyboard/useShortcut';
 import { useSkillTree } from '../../state/useSkillTree';
@@ -42,6 +43,7 @@ import { Icon } from '../Icon/Icon';
 import { SkillEdge } from '../SkillEdge/SkillEdge';
 import type { EditorMode } from '../SkillEditor/useEditorMode';
 import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
+import { SkillNodeContext, type SkillNodeContextValue } from '../SkillNode/SkillNodeContext';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { describeSkill } from './describeSkill';
 import { toFlowEdges, toFlowNodes, type NodeSize } from './flowElements';
@@ -64,6 +66,35 @@ function nodeIdOf(target: EventTarget): SkillId | undefined {
 /** The skills on show: all of them, unless the search hides some. */
 function visibleNodeIds(nodes: SkillFlowNode[]): SkillId[] {
   return nodes.filter((node) => !node.hidden).map((node) => node.id);
+}
+
+/**
+ * Whether the element was focused with the keyboard, as opposed to by a click or tap: what
+ * the browser shows a focus ring for.
+ */
+function hasKeyboardFocus(element: Element): boolean {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    // An environment that doesn't know the selector: treat focus as the keyboard's.
+    return true;
+  }
+}
+
+/** How long a finger stays down on a skill before it counts as a press and hold. */
+const HOLD_MS = 500;
+
+/** How far a finger can drift during a press and hold, in pixels, before it is a pan. */
+const HOLD_SLOP_PX = 8;
+
+/** A touch on a skill in Play mode, from the finger going down to the click after it. */
+interface Press {
+  id: SkillId;
+  x: number;
+  y: number;
+  /** It became a press and hold. */
+  held: boolean;
+  holdTimer: ReturnType<typeof setTimeout>;
 }
 
 /** Where a preview request comes from. The pointer wins over keyboard focus. */
@@ -89,7 +120,11 @@ function selectConnection({
 }
 
 export interface SkillCanvasProps {
-  /** The selected skill, shared with the rest of the editor. One skill at a time. */
+  /**
+   * The selected skill, shared with the rest of the editor. One skill at a time, and only
+   * in Edit mode: in Play mode a click acts on a skill and lets go of it, so nothing is
+   * ever selected.
+   */
   selectedId: SkillId | null;
   onSelectedIdChange: Dispatch<SetStateAction<SkillId | null>>;
   /**
@@ -106,6 +141,8 @@ export interface SkillCanvasProps {
   onEditRequest: (id: SkillId) => void;
   /** The action to preview, as the editor decides it (after its delay). */
   preview: PreviewIntent | null;
+  /** The preview was dismissed here, such as by closing a skill's details card. */
+  onPreviewDismiss: () => void;
   /**
    * In Play mode, the pointer or focus moved onto a skill (its main action), or off it
    * (`null`). In Edit mode a click changes nothing, so there is nothing to preview.
@@ -141,6 +178,7 @@ export function SkillCanvas({
   onEditRequest,
   preview,
   onPreview,
+  onPreviewDismiss,
   onDeleteRequest,
   search,
   showMatchesOnly,
@@ -149,6 +187,7 @@ export function SkillCanvas({
   const tree = useSkillTree();
   const actions = useSkillTreeActions();
   const effects = useActiveEffects();
+  const { settings: feedback } = useFeedbackSettings();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
   const descriptionId = useId();
@@ -255,6 +294,8 @@ export function SkillCanvas({
     [tree, arrowColors, previewed, effects, search, showMatchesOnly],
   );
 
+  const playing = mode === 'play';
+
   const onNodesChange = useCallback(
     (changes: NodeChange<SkillFlowNode>[]) => {
       for (const change of changes) {
@@ -263,7 +304,7 @@ export function SkillCanvas({
         } else if (change.type === 'dimensions' && change.dimensions) {
           const { id, dimensions } = change;
           setSizes((previous) => ({ ...previous, [id]: dimensions }));
-        } else if (change.type === 'select') {
+        } else if (change.type === 'select' && !playing) {
           // Selecting one skill deselects the previous one, in either order, so a deselect
           // only clears the selection if it is still that skill.
           const { id, selected } = change;
@@ -272,7 +313,7 @@ export function SkillCanvas({
         // Removals never arrive: React Flow's delete key is turned off below.
       }
     },
-    [actions, onSelectedIdChange],
+    [actions, onSelectedIdChange, playing],
   );
 
   // Checked while dragging, so a target that would create a cycle looks invalid before
@@ -307,17 +348,77 @@ export function SkillCanvas({
     [actions],
   );
 
-  const playing = mode === 'play';
+  // In Play mode a card with a skill's details shows beside it. With a mouse or keyboard
+  // it goes with the preview: the skill under the pointer or with focus, after the
+  // preview's short delay. Touch has neither, so there the card is asked for directly
+  // (`peekId`): by pressing and holding a skill, or for the skill that was just tapped.
+  const [peekId, setPeekId] = useState<SkillId | null>(null);
+  const press = useRef<Press | null>(null);
+  const previewedId = preview?.type === 'activate' ? preview.id : null;
+  const detailsId = playing ? (peekId ?? previewedId) : null;
 
-  // The selection follows keyboard focus, so moving between skills with Tab shows each one
-  // in the details panel, and Enter is free to act on it.
+  const cancelHold = () => {
+    clearTimeout(press.current?.holdTimer);
+  };
+  useEffect(() => cancelHold, []);
+
+  const onPointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
+    cancelHold();
+    const id = nodeIdOf(event.target);
+    // A press anywhere else puts away the card that touch asked for, and its preview.
+    if (peekId !== null && id !== peekId) {
+      setPeekId(null);
+      onPreview('hover', null);
+    }
+    if (!playing || !id || event.pointerType !== 'touch') {
+      press.current = null;
+      return;
+    }
+    const current: Press = {
+      id,
+      x: event.clientX,
+      y: event.clientY,
+      held: false,
+      // Still down after a moment, without moving: a press and hold, which shows the
+      // skill's details as hovering it would, and isn't a tap.
+      holdTimer: setTimeout(() => {
+        current.held = true;
+        setPeekId(id);
+        // Holding a skill is touch's way to hover it, so it previews the skill as well.
+        onPreview('hover', { type: 'activate', id });
+        if (feedback.haptics) {
+          navigator.vibrate?.(10);
+        }
+      }, HOLD_MS),
+    };
+    press.current = current;
+  };
+
+  // A finger that moves is panning the canvas, not holding a skill.
+  const onPointerMoveCapture = (event: PointerEvent<HTMLDivElement>) => {
+    const current = press.current;
+    if (
+      current &&
+      Math.hypot(event.clientX - current.x, event.clientY - current.y) > HOLD_SLOP_PX
+    ) {
+      cancelHold();
+    }
+  };
+
+  // In Edit mode the selection follows keyboard focus, so moving between skills with Tab
+  // selects each one, with its buttons. In Play mode keyboard focus previews the skill,
+  // as the pointer does. Only focus that came from the keyboard: a click focuses a skill
+  // too, and that focus stays after the pointer has moved on, so its preview would come
+  // back every time the pointer left another skill.
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
     const id = nodeIdOf(event.target);
-    if (id) {
+    if (!id) {
+      return;
+    }
+    if (!playing) {
       onSelectedIdChange(id);
-      if (playing) {
-        onPreview('focus', { type: 'activate', id });
-      }
+    } else if (hasKeyboardFocus(event.target)) {
+      onPreview('focus', { type: 'activate', id });
     }
   };
 
@@ -330,10 +431,33 @@ export function SkillCanvas({
   // In Play mode a click or tap acts on the skill. In Edit mode it only selects it, which
   // React Flow reports through `onNodesChange`.
   const onNodeClick = (_event: MouseEvent, node: SkillFlowNode) => {
-    if (playing) {
-      onActivate(node.id);
+    const current = press.current;
+    cancelHold();
+    press.current = null;
+    if (!playing || current?.held) {
+      return; // Lifting the finger after a press and hold isn't a tap.
+    }
+    onActivate(node.id);
+    if (current) {
+      // A tap: the details show for the skill that was tapped.
+      setPeekId(node.id);
     }
   };
+
+  const nodeContext = useMemo<SkillNodeContextValue>(
+    () => ({
+      mode,
+      detailsId,
+      onDismissDetails: () => {
+        setPeekId(null);
+        onPreviewDismiss();
+      },
+      onEdit: onEditRequest,
+      onDelete: onDeleteRequest,
+      onPreview,
+    }),
+    [mode, detailsId, onPreviewDismiss, onEditRequest, onDeleteRequest, onPreview],
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const id = nodeIdOf(event.target);
@@ -363,63 +487,72 @@ export function SkillCanvas({
 
   return (
     <div className={styles.canvas} data-mode={mode}>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
-        onConnect={onConnect}
-        onConnectEnd={onConnectEnd}
-        onNodeClick={onNodeClick}
-        onNodeMouseEnter={(_, node) =>
-          playing && onPreview('hover', { type: 'activate', id: node.id })
-        }
-        nodesDraggable={!playing}
-        nodesConnectable={!playing}
-        onNodeMouseLeave={() => onPreview('hover', null)}
-        isValidConnection={isValidConnection}
-        deleteKeyCode={null}
-        multiSelectionKeyCode={null}
-        selectionKeyCode={null}
-        onKeyDown={onKeyDown}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        aria-label="Skill tree"
-      >
-        <Background />
-        {/*
+      <SkillNodeContext.Provider value={nodeContext}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange}
+          onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
+          onNodeClick={onNodeClick}
+          onNodeMouseEnter={(_, node) =>
+            playing && onPreview('hover', { type: 'activate', id: node.id })
+          }
+          nodesDraggable={!playing}
+          nodesConnectable={!playing}
+          elementsSelectable={!playing}
+          onNodeMouseLeave={() => onPreview('hover', null)}
+          isValidConnection={isValidConnection}
+          deleteKeyCode={null}
+          multiSelectionKeyCode={null}
+          selectionKeyCode={null}
+          onKeyDown={onKeyDown}
+          onPointerDownCapture={onPointerDownCapture}
+          onPointerMoveCapture={onPointerMoveCapture}
+          onPointerUpCapture={cancelHold}
+          onPointerCancelCapture={cancelHold}
+          // On touch screens the browser's own menu would open on a press and hold.
+          onNodeContextMenu={(event) => playing && event.preventDefault()}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          aria-label="Skill tree"
+        >
+          <Background />
+          {/*
           The app's own buttons in place of React Flow's: theirs have no tooltips, and
           their fit button centers on the whole canvas, under the panels.
         */}
-        <Controls showZoom={false} showFitView={false} showInteractive={false}>
-          <Tooltip label="Zoom in" shortcut={zoomInKey} side="right">
-            <ControlButton
-              aria-label="Zoom in"
-              aria-keyshortcuts={zoomInKey}
-              disabled={!canZoomIn}
-              onClick={() => void zoomIn()}
-            >
-              <Icon name="plus" />
-            </ControlButton>
-          </Tooltip>
-          <Tooltip label="Zoom out" shortcut={zoomOutKey} side="right">
-            <ControlButton
-              aria-label="Zoom out"
-              aria-keyshortcuts={zoomOutKey}
-              disabled={!canZoomOut}
-              onClick={() => void zoomOut()}
-            >
-              <Icon name="minus" />
-            </ControlButton>
-          </Tooltip>
-          <Tooltip label="Fit view" shortcut={fitViewKey} side="right">
-            <ControlButton aria-label="Fit view" aria-keyshortcuts={fitViewKey} onClick={fitAll}>
-              <Icon name="fit" />
-            </ControlButton>
-          </Tooltip>
-        </Controls>
-      </ReactFlow>
+          <Controls showZoom={false} showFitView={false} showInteractive={false}>
+            <Tooltip label="Zoom in" shortcut={zoomInKey} side="right">
+              <ControlButton
+                aria-label="Zoom in"
+                aria-keyshortcuts={zoomInKey}
+                disabled={!canZoomIn}
+                onClick={() => void zoomIn()}
+              >
+                <Icon name="plus" />
+              </ControlButton>
+            </Tooltip>
+            <Tooltip label="Zoom out" shortcut={zoomOutKey} side="right">
+              <ControlButton
+                aria-label="Zoom out"
+                aria-keyshortcuts={zoomOutKey}
+                disabled={!canZoomOut}
+                onClick={() => void zoomOut()}
+              >
+                <Icon name="minus" />
+              </ControlButton>
+            </Tooltip>
+            <Tooltip label="Fit view" shortcut={fitViewKey} side="right">
+              <ControlButton aria-label="Fit view" aria-keyshortcuts={fitViewKey} onClick={fitAll}>
+                <Icon name="fit" />
+              </ControlButton>
+            </Tooltip>
+          </Controls>
+        </ReactFlow>
+      </SkillNodeContext.Provider>
       {/* Read by screen readers through each skill's aria-describedby; never shown. */}
       <div hidden>
         <p id={matchNoteId}>Matches the search.</p>

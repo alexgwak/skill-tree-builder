@@ -1,20 +1,19 @@
 @layer layout {
   /*
-   * The canvas fills the screen, and the toolbar and details panel float over it as
-   * islands: the toolbar in the top left corner, only as wide as what is in it, and the
-   * panel down the right side. The grid places the islands and, in the space they leave,
-   * `.view`: an empty element marking the part of the canvas left visible, which the
-   * editor measures. The panel is a sibling of <main>, not inside it, so it stays a
-   * top-level landmark for screen readers.
+   * The canvas fills the screen, and everything else floats over it as islands. The grid
+   * places the toolbar in the top left corner, only as wide as what is in it, and below
+   * it `.view`: an empty element marking the part of the canvas left visible, which the
+   * editor measures.
    */
   .editor {
     position: relative;
     display: grid;
-    grid-template-rows: auto 1fr;
-    grid-template-columns: 1fr minmax(16rem, 20rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    /* Never wider than the screen, whatever is in the toolbar. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'toolbar panel'
-      'view panel';
+      'toolbar'
+      'view';
     gap: var(--space-3);
     padding: var(--space-3);
     block-size: 100dvh;
@@ -26,24 +25,12 @@
     inset: 0;
   }
 
-  .editor > header,
-  .editor > aside {
+  .editor > header {
     position: relative;
     z-index: 1;
-  }
-
-  .editor > header {
     grid-area: toolbar;
     justify-self: start;
     max-inline-size: 100%;
-  }
-
-  /* As tall as its content, up to the bottom of the screen; then it scrolls. */
-  .editor > aside {
-    grid-area: panel;
-    align-self: start;
-    min-block-size: 0;
-    max-block-size: 100%;
   }
 
   .view {
@@ -52,62 +39,33 @@
   }
 
   /*
-   * The pinned keyboard cheat sheet gets its own row under the details panel, in the
-   * bottom right corner, so the two never overlap however long the panel is.
-   * `--corner-end` tells the canvas how much of that corner is taken. Only on screens with
-   * room for it: on others the cheat sheet hides itself (see its own styles).
+   * The pinned keyboard cheat sheet, in the bottom right corner. `--corner-end` tells the
+   * canvas how much of that corner is taken. Only on screens with room for it: on others
+   * the cheat sheet hides itself (see its own styles), on the same condition.
    */
+  .editor > section {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    inline-size: 15rem;
+  }
+
   @media (min-width: 48.0625rem) and (min-height: 40rem) {
     .editor:has(> section) {
       --corner-end: calc(15rem + 2 * var(--space-3));
-
-      grid-template-rows: auto 1fr auto;
-      grid-template-areas:
-        'toolbar panel'
-        'view panel'
-        'view sheet';
-    }
-
-    .editor > section {
-      position: relative;
-      z-index: 1;
-      grid-area: sheet;
-      justify-self: end;
-      inline-size: 15rem;
     }
   }
 
-  /* No skill selected, so no panel: the visible part runs to the edges of the screen. */
-  .editor:not(:has(> aside)) .view {
-    grid-area: 2 / 1 / -1 / -1;
-  }
-
-  /*
-   * Small screens: one column, with the details panel as a sheet along the bottom. The
-   * editor is always exactly as tall as the screen, so the page never scrolls: on a very
-   * short screen (a small phone held sideways, or a page zoomed in) the sheet covers more
-   * of the canvas and scrolls inside itself, and it can be collapsed.
-   */
+  /* Small screens: tighter, and the toolbar spans the screen so the search has room. */
   @media (max-width: 48rem) {
     .editor {
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      /* Never wider than the screen, whatever is in the toolbar. */
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'toolbar'
-        'view'
-        'panel';
       gap: var(--space-2);
       padding: var(--space-2);
     }
 
-    /* The toolbar spans the screen, so the search field has room. */
     .editor > header {
       justify-self: stretch;
-    }
-
-    .editor > aside {
-      align-self: end;
     }
   }
 }

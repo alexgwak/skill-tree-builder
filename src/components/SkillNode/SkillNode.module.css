@@ -330,4 +330,44 @@
       animation: flag 600ms ease-out;
     }
   }
+
+  /* Edit mode: the selected skill's buttons, a small island beside it. */
+  .toolbar {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-floating);
+  }
+
+  .action {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: calc(var(--shape-radius) - 2px);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .action:hover {
+    background: var(--color-field);
+    color: var(--color-text);
+  }
+
+  .action[data-danger]:hover {
+    color: var(--color-danger);
+  }
+
+  @media (pointer: coarse) {
+    .action {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
 }
