@@ -27,7 +27,6 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
   type SetStateAction,
 } from 'react';
 import { getStatuses, validateConnection } from '../../domain/graph';
@@ -35,7 +34,7 @@ import { GRID_SIZE } from '../../domain/grid';
 import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
-import { useActiveEffects, useFeedbackSettings } from '../../feedback/useFeedback';
+import { useActiveEffects } from '../../feedback/useFeedback';
 import { useEscapeLayer } from '../../keyboard/escapeStack';
 import { isTyping } from '../../keyboard/isTyping';
 import { describeKeys, matchesKey } from '../../keyboard/keyBindings';
@@ -88,22 +87,6 @@ function hasKeyboardFocus(element: Element): boolean {
   }
 }
 
-/** How long a finger stays down on a skill before it counts as a press and hold. */
-const HOLD_MS = 500;
-
-/** How far a finger can drift during a press and hold, in pixels, before it is a pan. */
-const HOLD_SLOP_PX = 8;
-
-/** A touch on a skill in Play mode, from the finger going down to the click after it. */
-interface Press {
-  id: SkillId;
-  x: number;
-  y: number;
-  /** It became a press and hold. */
-  held: boolean;
-  holdTimer: ReturnType<typeof setTimeout>;
-}
-
 /** Where a preview request comes from. The pointer wins over keyboard focus. */
 export type PreviewSource = 'hover' | 'focus';
 
@@ -148,8 +131,6 @@ export interface SkillCanvasProps {
   onEditRequest: (id: SkillId) => void;
   /** The action to preview, as the editor decides it (after its delay). */
   preview: PreviewIntent | null;
-  /** The preview was dismissed here, such as by closing a skill's details card. */
-  onPreviewDismiss: () => void;
   /**
    * In Play mode, the pointer or focus moved onto a skill (its main action), or off it
    * (`null`). In Edit mode a click changes nothing, so there is nothing to preview.
@@ -185,7 +166,6 @@ export function SkillCanvas({
   onEditRequest,
   preview,
   onPreview,
-  onPreviewDismiss,
   onDeleteRequest,
   search,
   showMatchesOnly,
@@ -194,7 +174,6 @@ export function SkillCanvas({
   const tree = useSkillTree();
   const actions = useSkillTreeActions();
   const effects = useActiveEffects();
-  const { settings: feedback } = useFeedbackSettings();
   const { color } = useTheme().tokens;
   const [sizes, setSizes] = useState<Record<SkillId, NodeSize>>({});
   const descriptionId = useId();
@@ -451,63 +430,6 @@ export function SkillCanvas({
     [actions],
   );
 
-  // In Play mode a card with a skill's details shows beside it. With a mouse or keyboard
-  // it goes with the preview: the skill under the pointer or with focus, after the
-  // preview's short delay. Touch has neither, so there the card is asked for directly
-  // (`peekId`): by pressing and holding a skill, or for the skill that was just tapped.
-  const [peekId, setPeekId] = useState<SkillId | null>(null);
-  const press = useRef<Press | null>(null);
-  const previewedId = preview?.type === 'activate' ? preview.id : null;
-  const detailsId = playing ? (peekId ?? previewedId) : null;
-
-  const cancelHold = () => {
-    clearTimeout(press.current?.holdTimer);
-  };
-  useEffect(() => cancelHold, []);
-
-  const onPointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
-    cancelHold();
-    const id = nodeIdOf(event.target);
-    // A press anywhere else puts away the card that touch asked for, and its preview.
-    if (peekId !== null && id !== peekId) {
-      setPeekId(null);
-      onPreview('hover', null);
-    }
-    if (!playing || !id || event.pointerType !== 'touch') {
-      press.current = null;
-      return;
-    }
-    const current: Press = {
-      id,
-      x: event.clientX,
-      y: event.clientY,
-      held: false,
-      // Still down after a moment, without moving: a press and hold, which shows the
-      // skill's details as hovering it would, and isn't a tap.
-      holdTimer: setTimeout(() => {
-        current.held = true;
-        setPeekId(id);
-        // Holding a skill is touch's way to hover it, so it previews the skill as well.
-        onPreview('hover', { type: 'activate', id });
-        if (feedback.haptics) {
-          navigator.vibrate?.(10);
-        }
-      }, HOLD_MS),
-    };
-    press.current = current;
-  };
-
-  // A finger that moves is panning the canvas, not holding a skill.
-  const onPointerMoveCapture = (event: PointerEvent<HTMLDivElement>) => {
-    const current = press.current;
-    if (
-      current &&
-      Math.hypot(event.clientX - current.x, event.clientY - current.y) > HOLD_SLOP_PX
-    ) {
-      cancelHold();
-    }
-  };
-
   // In Edit mode the selection follows keyboard focus, so moving between skills with Tab
   // selects each one, with its buttons. In Play mode keyboard focus previews the skill,
   // as the pointer does. Only focus that came from the keyboard: a click focuses a skill
@@ -535,32 +457,19 @@ export function SkillCanvas({
   // In Play mode a click or tap acts on the skill. In Edit mode it only selects it, which
   // React Flow reports through `onNodesChange`.
   const onNodeClick = (_event: MouseEvent, node: SkillFlowNode) => {
-    const current = press.current;
-    cancelHold();
-    press.current = null;
-    if (!playing || current?.held) {
-      return; // Lifting the finger after a press and hold isn't a tap.
-    }
-    onActivate(node.id);
-    if (current) {
-      // A tap: the details show for the skill that was tapped.
-      setPeekId(node.id);
+    if (playing) {
+      onActivate(node.id);
     }
   };
 
   const nodeContext = useMemo<SkillNodeContextValue>(
     () => ({
       mode,
-      detailsId,
-      onDismissDetails: () => {
-        setPeekId(null);
-        onPreviewDismiss();
-      },
       onEdit: onEditRequest,
       onDelete: onDeleteRequest,
       onPreview,
     }),
-    [mode, detailsId, onPreviewDismiss, onEditRequest, onDeleteRequest, onPreview],
+    [mode, onEditRequest, onDeleteRequest, onPreview],
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -625,12 +534,6 @@ export function SkillCanvas({
             multiSelectionKeyCode={null}
             selectionKeyCode={null}
             onKeyDown={onKeyDown}
-            onPointerDownCapture={onPointerDownCapture}
-            onPointerMoveCapture={onPointerMoveCapture}
-            onPointerUpCapture={cancelHold}
-            onPointerCancelCapture={cancelHold}
-            // On touch screens the browser's own menu would open on a press and hold.
-            onNodeContextMenu={(event) => playing && event.preventDefault()}
             onFocus={onFocus}
             onBlur={onBlur}
             aria-label="Skill tree"

@@ -20,20 +20,20 @@ function treeAt(positions: Record<string, { x: number; y: number }>): TreeState 
 
 describe('placeNewSkill', () => {
   it('centres a skill without prerequisites in the view', () => {
-    // The skill's middle would be at (500, 300), so its corner at (412, 274): the nearest
+    // The skill's middle would be at (500, 300), so its corner at (390, 246): the nearest
     // grid point to that.
-    expect(placeNewSkill(createEmptyTree(), [], { x: 500, y: 300 })).toEqual({ x: 420, y: 280 });
+    expect(placeNewSkill(createEmptyTree(), [], { x: 500, y: 300 })).toEqual({ x: 400, y: 240 });
   });
 
   it('puts a skill one row below its prerequisites, centred under them', () => {
     const tree = treeAt({ a: { x: 0, y: 0 }, b: { x: 400, y: 100 } });
-    expect(placeNewSkill(tree, ['a', 'b'], { x: 0, y: 0 })).toEqual({ x: 200, y: 260 });
+    expect(placeNewSkill(tree, ['a', 'b'], { x: 0, y: 0 })).toEqual({ x: 200, y: 280 });
   });
 
   it('moves to the nearest free spot, preferring the same row', () => {
     const tree = treeAt({ a: { x: 0, y: 0 } });
     const center = { x: NODE_SIZE.width / 2, y: NODE_SIZE.height / 2 };
-    expect(placeNewSkill(tree, [], center)).toEqual({ x: NODE_SIZE.width + 44, y: 0 });
+    expect(placeNewSkill(tree, [], center)).toEqual({ x: NODE_SIZE.width + 40, y: 0 });
   });
 
   it('never overlaps existing skills, even when adding many in one spot', () => {
@@ -68,8 +68,8 @@ describe('placeNewSkill', () => {
 
   it('ignores unknown prerequisites', () => {
     expect(placeNewSkill(createEmptyTree(), ['missing'], { x: 100, y: 100 })).toEqual({
-      x: 20,
-      y: 80,
+      x: 0,
+      y: 40,
     });
   });
 });

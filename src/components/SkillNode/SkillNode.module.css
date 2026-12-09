@@ -1,20 +1,27 @@
 @layer components {
   .node {
-    /* Each status sets these three; everything else reads them. */
+    /* Each status sets these four; everything else reads them. */
     --node-bg: var(--color-node-available-bg);
     --node-border: var(--color-node-available-border);
     --node-text: var(--color-node-available-text);
+    --node-description: var(--color-node-available-description);
 
     /* The selection, search and preview rings; each is drawn only when set. */
     --node-selected-ring: 0 0 transparent;
     --node-search-ring: 0 0 transparent;
     --node-preview-ring: 0 0 transparent;
 
+    /*
+     * Every skill is the same size, whatever it says, so rows and connections line up.
+     * The size is also in `NODE_SIZE`, which new skills are placed by.
+     */
     position: relative;
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    inline-size: 11rem;
+    flex-direction: column;
+    gap: 0.125rem;
+    box-sizing: border-box;
+    inline-size: 13.75rem;
+    block-size: 7rem;
     padding: var(--space-2) var(--space-3);
     border: var(--shape-border-width) solid var(--node-border);
     border-radius: var(--shape-radius);
@@ -35,6 +42,7 @@
     --node-bg: var(--color-node-locked-bg);
     --node-border: var(--color-node-locked-border);
     --node-text: var(--color-node-locked-text);
+    --node-description: var(--color-node-locked-description);
 
     border-style: dashed;
   }
@@ -43,17 +51,21 @@
     --node-bg: var(--color-node-unlocked-bg);
     --node-border: var(--color-node-unlocked-border);
     --node-text: var(--color-node-unlocked-text);
+    --node-description: var(--color-node-unlocked-description);
   }
 
   /*
    * A search fades out the skills off every match's path: their colors give way to the
    * dimmed ones, which still meet contrast minimums. Status keeps showing through the
-   * icon, the label and the border style.
+   * icon and the border style.
    */
   .node[data-search='dimmed'] {
     --node-bg: var(--color-node-dimmed-bg);
     --node-border: var(--color-node-dimmed-border);
     --node-text: var(--color-node-dimmed-text);
+
+    /* Faded text is as quiet as small text can be already. */
+    --node-description: var(--color-node-dimmed-text);
   }
 
   /* A match gets a ring in the search color, set apart from the node by a gap. */
@@ -103,18 +115,61 @@
     flex: none;
   }
 
-  .text {
-    display: grid;
+  /* The first line: the status icon and the name. */
+  .heading {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
     min-inline-size: 0;
   }
 
+  /* One line. The skill form keeps names short; a name that still doesn't fit is cut. */
   .name {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .status {
+  /*
+   * The last line, at the bottom whatever is above it: what the skill costs, in a pill.
+   * The pill is the skill's background with a little of its text color mixed in, so it
+   * follows every status and theme, and its text keeps well over the 4.5:1 it needs.
+   */
+  .cost {
+    flex: none;
+    align-self: flex-start;
+    margin: 0;
+    margin-block-start: auto;
+    padding: 0.0625rem var(--space-2);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--node-text) 12%, var(--node-bg));
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  /*
+   * Secondary text: smaller, regular weight, and quieter than the name. Each theme gives
+   * every status a description color that is as quiet as small text on it can be (4.5:1),
+   * which the theme's tests check. Up to three lines; anything past that is cut with an
+   * ellipsis.
+   */
+  .description {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--node-description);
     font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   /*

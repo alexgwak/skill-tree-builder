@@ -5,12 +5,13 @@ import {
   getRelockCascade,
 } from '../../domain/graph';
 import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
+import { formatCost } from '../formatCost';
 import { formatSkillNames } from '../formatList';
 
 /**
  * What a screen reader hears after a skill's name and status: its description and cost,
  * how far along its prerequisites are, and what acting on it would change. The same
- * information the canvas shows in the details card and its previews, e.g. "Cost 2. 2 of 2
+ * information the canvas shows on the skill and in its previews, e.g. "Costs 2 points. 2 of 2
  * prerequisites unlocked. Unlocking makes c available."
  */
 export function describeSkill(tree: TreeState, id: SkillId, status: SkillStatus): string {
@@ -18,7 +19,7 @@ export function describeSkill(tree: TreeState, id: SkillId, status: SkillStatus)
   const details = [
     skill?.description &&
       (/[.!?]$/.test(skill.description) ? skill.description : `${skill.description}.`),
-    skill?.cost !== undefined && `Cost ${skill.cost}.`,
+    skill?.cost !== undefined && `Costs ${formatCost(skill.cost)}.`,
   ].filter(Boolean);
   return [...details, describeProgress(tree, id, status)].join(' ');
 }

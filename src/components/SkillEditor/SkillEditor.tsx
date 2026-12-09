@@ -257,7 +257,6 @@ export function SkillEditor() {
           onEditRequest={requestEdit}
           preview={preview}
           onPreview={requestPreview}
-          onPreviewDismiss={dismissPreview}
           onDeleteRequest={requestDelete}
           search={search.result}
           showMatchesOnly={search.showMatchesOnly}

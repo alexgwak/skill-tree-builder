@@ -23,15 +23,27 @@ function renderNode(status: SkillStatus, extra: Partial<SkillNodeData> = {}) {
 
 describe('SkillNode', () => {
   it.each([
-    ['locked', 'Locked', 'lock'],
-    ['available', 'Available', 'unlock'],
-    ['unlocked', 'Unlocked', 'check'],
-  ] as const)('shows a %s skill with its name, status text and icon', (status, label, iconName) => {
+    ['locked', 'lock'],
+    ['available', 'unlock'],
+    ['unlocked', 'check'],
+  ] as const)('shows a %s skill with its name and its icon', (status, iconName) => {
     const { container } = renderNode(status);
     const node = container.querySelector(`[data-status="${status}"]`);
 
-    expect(node).toHaveTextContent(`Skill A${label}`);
+    expect(node).toHaveTextContent('Skill A');
     expect(node?.querySelector('svg')).toHaveAttribute('data-icon', iconName);
+  });
+
+  it('shows its cost and description, when it has them', () => {
+    const { container } = renderNode('available', { description: 'First skill', cost: 2 });
+    expect(container.querySelector('[data-status]')).toHaveTextContent(
+      'Skill AFirst skill2 points',
+    );
+  });
+
+  it('says "1 point", not "1 points"', () => {
+    const { container } = renderNode('available', { cost: 1 });
+    expect(container.querySelector('[data-status]')).toHaveTextContent('Skill A1 point');
   });
 
   it('has a handle to connect from and one to connect to', () => {

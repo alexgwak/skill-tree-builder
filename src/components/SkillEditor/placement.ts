@@ -1,17 +1,17 @@
 import { snapToGrid } from '../../domain/grid';
 import type { Position, SkillId, TreeState } from '../../domain/types';
 
-/** Roughly the size of a skill node, used to place new skills before they are measured. */
-export const NODE_SIZE = { width: 176, height: 52 };
+/** The size of a skill node, used to place new skills before they are measured. */
+export const NODE_SIZE = { width: 220, height: 112 };
 
 /**
  * Space to keep between a new skill and its neighbors. With the skill's size, each adds up
  * to a whole number of grid steps, so every spot that is tried is on the grid.
  */
-const GAP = { x: 44, y: 48 };
+const GAP = { x: 40, y: 48 };
 
 /** How far below its prerequisites a new skill goes: also a whole number of grid steps. */
-const ROW_SPACING = NODE_SIZE.height + 108;
+const ROW_SPACING = NODE_SIZE.height + 68;
 
 /** How many grid steps to search in each direction for a free spot. */
 const SEARCH_RADIUS = 8;

@@ -124,24 +124,21 @@ describe('a skill’s details', () => {
     });
   }
 
-  it('in Play mode, show in a card beside the focused skill', async () => {
+  it('show on the skill itself, in either mode, with nothing to hover or hold', async () => {
     saveDescribedTree();
     renderApp();
-    await selectNode('b, Locked');
+    const skill = await screen.findByRole('group', { name: 'b, Locked' });
+    expect(skill).toHaveTextContent('bSecond skill3 points');
 
-    const card = await screen.findByRole('tooltip');
-    expect(card).toHaveTextContent('b');
-    expect(card).toHaveTextContent('Locked');
-    expect(card).toHaveTextContent('Second skill');
-    expect(card).toHaveTextContent('Unlock a first.');
-    expect(card).toHaveTextContent('Cost 3');
+    await selectNode('b, Locked');
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('are read to screen readers as part of the skill, in either mode', async () => {
     saveDescribedTree();
     renderApp({ mode: 'edit' });
     expect(await screen.findByRole('group', { name: 'b, Locked' })).toHaveAccessibleDescription(
-      /^Second skill\. Cost 3\. 0 of 1 prerequisite unlocked\. Unlock a first\./,
+      /^Second skill\. Costs 3 points\. 0 of 1 prerequisite unlocked\. Unlock a first\./,
     );
   });
 
@@ -533,7 +530,7 @@ describe('the keyboard cheat sheet', () => {
 });
 
 describe('Escape', () => {
-  /** The selected skill, if any. Edit mode, so no details card is in the way. */
+  /** The selected skill, if any. */
   const details = () => document.querySelector('.react-flow__node.selected');
 
   it('deselects the selected skill', async () => {

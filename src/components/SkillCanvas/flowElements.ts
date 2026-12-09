@@ -1,5 +1,4 @@
 import { MarkerType } from '@xyflow/react';
-import { getMissingPrerequisites } from '../../domain/graph';
 import type { EdgePreview, Preview } from '../../domain/preview';
 import { inReadingOrder } from '../../domain/readingOrder';
 import type { SearchResult } from '../../domain/search';
@@ -7,7 +6,6 @@ import type { SkillId, SkillStatus, TreeState } from '../../domain/types';
 import { EFFECT_STAGGER_MS } from '../../feedback/effects';
 import type { ActiveEffects } from '../../feedback/FeedbackContext';
 import type { EdgeSearchState, SkillEdgeState, SkillFlowEdge } from '../SkillEdge/SkillEdge';
-import { formatSkillNames } from '../formatList';
 import type { SkillFlowNode } from '../SkillNode/SkillNode';
 import { STATUS_LABELS } from '../statusDisplay';
 
@@ -71,10 +69,6 @@ export function toFlowNodes(
         status,
         description: skill.description,
         cost: skill.cost,
-        requirement:
-          status === 'locked'
-            ? `Unlock ${formatSkillNames(tree, getMissingPrerequisites(tree, skill.id))} first.`
-            : undefined,
         preview: preview.nodes[skill.id],
         search: search?.skills[skill.id],
         effect: effect && {
