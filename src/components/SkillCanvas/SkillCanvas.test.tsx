@@ -81,8 +81,7 @@ describe('SkillCanvas', () => {
     saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']], unlocked: ['a'] }));
     renderCanvas();
 
-    const keys =
-      'Enter or Space unlocks or re-locks the skill. Arrow keys move it, and Delete removes it.';
+    const keys = 'Enter or Space: Unlock or re-lock. Arrow keys: Move. Delete: Delete.';
     expect(await screen.findByRole('group', { name: 'a, Unlocked' })).toHaveAccessibleDescription(
       `No prerequisites. ${keys}`,
     );

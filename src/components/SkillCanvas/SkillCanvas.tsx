@@ -34,6 +34,8 @@ import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
 import { useActiveEffects } from '../../feedback/useFeedback';
+import { describeKeys, matchesKey } from '../../keyboard/keyBindings';
+import { useShortcut } from '../../keyboard/useShortcut';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { useTheme } from '../../theme/useTheme';
@@ -217,6 +219,11 @@ export function SkillCanvas({
     }
   }, [nodesInitialized, nodes, fitSkills]);
 
+  const fitAll = () => fitSkills(visibleNodeIds(nodes));
+  const zoomInKey = useShortcut('zoomIn', () => void zoomIn());
+  const zoomOutKey = useShortcut('zoomOut', () => void zoomOut());
+  const fitViewKey = useShortcut('fitView', fitAll);
+
   const descriptions = useMemo(
     () =>
       Object.keys(tree.skills).map((id) => ({
@@ -337,13 +344,13 @@ export function SkillCanvas({
     if (!id) {
       return;
     }
-    if (event.key === 'Enter' || event.key === ' ') {
+    if (matchesKey('activateSkill', event)) {
       // Space would otherwise scroll the page; holding a key down acts only once.
       event.preventDefault();
       if (!event.repeat) {
         onActivate(id);
       }
-    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    } else if (matchesKey('deleteSkill', event)) {
       // React Flow's own delete key is turned off below; this replaces it, so deleting
       // always goes through the confirmation. Only the focused node counts.
       event.preventDefault();
@@ -380,22 +387,28 @@ export function SkillCanvas({
           their fit button centers on the whole canvas, under the panels.
         */}
         <Controls showZoom={false} showFitView={false} showInteractive={false}>
-          <Tooltip label="Zoom in" side="right">
-            <ControlButton aria-label="Zoom in" disabled={!canZoomIn} onClick={() => void zoomIn()}>
+          <Tooltip label="Zoom in" shortcut={zoomInKey} side="right">
+            <ControlButton
+              aria-label="Zoom in"
+              aria-keyshortcuts={zoomInKey}
+              disabled={!canZoomIn}
+              onClick={() => void zoomIn()}
+            >
               <Icon name="plus" />
             </ControlButton>
           </Tooltip>
-          <Tooltip label="Zoom out" side="right">
+          <Tooltip label="Zoom out" shortcut={zoomOutKey} side="right">
             <ControlButton
               aria-label="Zoom out"
+              aria-keyshortcuts={zoomOutKey}
               disabled={!canZoomOut}
               onClick={() => void zoomOut()}
             >
               <Icon name="minus" />
             </ControlButton>
           </Tooltip>
-          <Tooltip label="Fit view" side="right">
-            <ControlButton aria-label="Fit view" onClick={() => fitSkills(visibleNodeIds(nodes))}>
+          <Tooltip label="Fit view" shortcut={fitViewKey} side="right">
+            <ControlButton aria-label="Fit view" aria-keyshortcuts={fitViewKey} onClick={fitAll}>
               <Icon name="fit" />
             </ControlButton>
           </Tooltip>
@@ -404,9 +417,7 @@ export function SkillCanvas({
       {/* Read by screen readers through each skill's aria-describedby; never shown. */}
       <div hidden>
         <p id={matchNoteId}>Matches the search.</p>
-        <p id={instructionsId}>
-          Enter or Space unlocks or re-locks the skill. Arrow keys move it, and Delete removes it.
-        </p>
+        <p id={instructionsId}>{describeKeys('skill')}</p>
         {descriptions.map(({ id, text }) => (
           <p key={id} id={`${descriptionId}-${id}`}>
             {text}

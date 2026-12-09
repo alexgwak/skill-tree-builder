@@ -1,4 +1,6 @@
 import { useId, useRef, type KeyboardEvent } from 'react';
+import { matchesKey } from '../../keyboard/keyBindings';
+import { useShortcut } from '../../keyboard/useShortcut';
 import { Icon } from '../Icon/Icon';
 import { Tooltip } from '../Tooltip/Tooltip';
 import styles from './SearchBar.module.css';
@@ -35,9 +37,10 @@ export function SearchBar({
 }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const countId = useId();
+  const searchKey = useShortcut('search', () => inputRef.current?.focus());
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
+    if (matchesKey('goToMatch', event)) {
       event.preventDefault();
       onSubmit();
     } else if (event.key === 'Escape' && query !== '') {
@@ -60,6 +63,7 @@ export function SearchBar({
           type="search"
           className={styles.input}
           aria-label="Search skills"
+          aria-keyshortcuts={searchKey}
           aria-describedby={matchCount === null ? undefined : countId}
           placeholder="Search skills"
           autoComplete="off"
@@ -87,6 +91,12 @@ export function SearchBar({
               </button>
             </Tooltip>
           </>
+        )}
+        {/* The key that jumps here, until something is typed. Not on touch screens. */}
+        {searchKey && query === '' && (
+          <kbd className={styles.hint} aria-hidden="true">
+            {searchKey}
+          </kbd>
         )}
         {query !== '' && (
           <Tooltip label="Clear search">
