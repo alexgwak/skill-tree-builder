@@ -18,6 +18,12 @@
     text-transform: uppercase;
   }
 
+  .subheading {
+    margin-block-end: var(--space-1);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
   /* A group of settings: one box, with a line between each row. */
   .rows {
     margin: 0;
@@ -42,6 +48,10 @@
 
   label.row {
     cursor: pointer;
+  }
+
+  .row[data-off] > * {
+    opacity: 0.45;
   }
 
   .row[data-disabled] .label {
@@ -121,6 +131,27 @@
   .range {
     flex: 1;
     max-inline-size: 12rem;
+  }
+
+  /* A key, drawn as a keycap. */
+  .key {
+    margin: 0;
+  }
+
+  .key kbd {
+    display: inline-block;
+    min-inline-size: 1.5rem;
+    padding: 0 var(--space-2);
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius);
+    background: var(--color-field);
+    font: inherit;
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .keys + .keys {
+    margin-block-start: var(--space-2);
   }
 
   .hint {

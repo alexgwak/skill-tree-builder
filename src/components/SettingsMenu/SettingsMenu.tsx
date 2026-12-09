@@ -1,5 +1,8 @@
 import { useId, useRef, useState } from 'react';
 import { useFeedbackSettings } from '../../feedback/useFeedback';
+import { isShortcut, keyBindingsIn, type KeyScope } from '../../keyboard/keyBindings';
+import { setShortcutsEnabled, useShortcutsEnabled } from '../../keyboard/shortcutSettings';
+import { useShortcut } from '../../keyboard/useShortcut';
 import type { ThemePreference } from '../../theme/themePreference';
 import { useTheme } from '../../theme/useTheme';
 import { Button } from '../Button/Button';
@@ -7,6 +10,13 @@ import { Dialog } from '../Dialog/Dialog';
 import { Icon } from '../Icon/Icon';
 import { Tooltip } from '../Tooltip/Tooltip';
 import styles from './SettingsMenu.module.css';
+
+/** The keyboard reference: every key, grouped by where it works. */
+const KEY_GROUPS: { scope: KeyScope; title: string }[] = [
+  { scope: 'anywhere', title: 'Shortcuts' },
+  { scope: 'skill', title: 'On a skill' },
+  { scope: 'search', title: 'In the search field' },
+];
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -20,10 +30,16 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
  */
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
+  const settingsKey = useShortcut('settings', () => setOpen(true));
   return (
     <>
-      <Tooltip label="Settings">
-        <Button iconOnly aria-label="Settings" onClick={() => setOpen(true)}>
+      <Tooltip label="Settings" shortcut={settingsKey}>
+        <Button
+          iconOnly
+          aria-label="Settings"
+          aria-keyshortcuts={settingsKey}
+          onClick={() => setOpen(true)}
+        >
           <Icon name="settings" size={18} />
         </Button>
       </Tooltip>
@@ -35,6 +51,7 @@ export function SettingsMenu() {
 function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { preference, setPreference } = useTheme();
   const { settings, setSettings, canVibrate } = useFeedbackSettings();
+  const shortcutsEnabled = useShortcutsEnabled();
   const id = useId();
   const themeId = `${id}-theme`;
   const volumeId = `${id}-volume`;
@@ -117,6 +134,41 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
             )}
           </div>
           <p className={styles.hint}>Every sound and vibration comes with a change on screen.</p>
+        </section>
+
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Keyboard</h3>
+          <div className={styles.rows}>
+            <label className={styles.row}>
+              <span className={styles.label}>Single-key shortcuts</span>
+              <input
+                className={styles.switch}
+                type="checkbox"
+                checked={shortcutsEnabled}
+                onChange={(event) => setShortcutsEnabled(event.target.checked)}
+              />
+            </label>
+          </div>
+          {KEY_GROUPS.map(({ scope, title }) => (
+            <div key={scope} className={styles.keys}>
+              <h4 className={styles.subheading}>{title}</h4>
+              <dl className={styles.rows}>
+                {keyBindingsIn(scope).map((binding) => (
+                  // A shortcut that is turned off is dimmed: it does nothing for now.
+                  <div
+                    key={binding.display}
+                    className={styles.row}
+                    data-off={(!shortcutsEnabled && isShortcut(binding)) || undefined}
+                  >
+                    <dt className={styles.label}>{binding.label}</dt>
+                    <dd className={styles.key}>
+                      <kbd>{binding.display}</kbd>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
         </section>
       </div>
     </Dialog>
