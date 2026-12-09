@@ -66,7 +66,7 @@ describe('accessibility checks (axe)', () => {
     const { user } = renderApp();
     await screen.findByRole('group', { name: 'a, Unlocked' });
     await user.type(screen.getByRole('searchbox', { name: 'Search skills' }), 'c');
-    await user.click(screen.getByRole('checkbox', { name: 'Show matches only' }));
+    await user.click(screen.getByRole('button', { name: 'Show matches only' }));
     // Trying to unlock a locked skill explains why in a toast. The click is sent directly:
     // user-event's full pointer sequence also starts React Flow's drag handling, which
     // can't run in jsdom.

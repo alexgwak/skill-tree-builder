@@ -1,5 +1,6 @@
 import { useId, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '../Icon/Icon';
+import { Tooltip } from '../Tooltip/Tooltip';
 import styles from './SearchBar.module.css';
 
 export interface SearchBarProps {
@@ -18,9 +19,11 @@ const describeCount = (count: number) =>
 
 /**
  * Searches skills by name. Enter goes to the first match, and Escape or the clear button
- * clears the search. The match count shows next to the field; screen readers hear it
- * once typing pauses (see `useSkillSearch`). While searching, "Show matches only" hides
- * everything else.
+ * clears the search.
+ *
+ * Everything a search adds stays inside the field, so nothing around it moves: the number
+ * of matches, a toggle that hides everything but the matches, and the clear button. Screen
+ * readers hear the count in words, once typing pauses (see `useSkillSearch`).
  */
 export function SearchBar({
   query,
@@ -65,27 +68,39 @@ export function SearchBar({
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={onKeyDown}
         />
+        {matchCount !== null && (
+          <>
+            {/* Only the number shows; the words are for screen readers. */}
+            <span id={countId} className={styles.count}>
+              <span aria-hidden="true">{matchCount}</span>
+              <span className="visually-hidden">{describeCount(matchCount)}</span>
+            </span>
+            <Tooltip label="Show matches only">
+              <button
+                type="button"
+                className={styles.action}
+                aria-label="Show matches only"
+                aria-pressed={showMatchesOnly}
+                onClick={() => onShowMatchesOnlyChange(!showMatchesOnly)}
+              >
+                <Icon name="filter" />
+              </button>
+            </Tooltip>
+          </>
+        )}
         {query !== '' && (
-          <button type="button" className={styles.clear} aria-label="Clear search" onClick={clear}>
-            <Icon name="close" />
-          </button>
+          <Tooltip label="Clear search">
+            <button
+              type="button"
+              className={styles.action}
+              aria-label="Clear search"
+              onClick={clear}
+            >
+              <Icon name="close" />
+            </button>
+          </Tooltip>
         )}
       </div>
-      {matchCount !== null && (
-        <>
-          <span id={countId} className={styles.count}>
-            {describeCount(matchCount)}
-          </span>
-          <label className={styles.filter}>
-            <input
-              type="checkbox"
-              checked={showMatchesOnly}
-              onChange={(event) => onShowMatchesOnlyChange(event.target.checked)}
-            />
-            Show matches only
-          </label>
-        </>
-      )}
     </div>
   );
 }

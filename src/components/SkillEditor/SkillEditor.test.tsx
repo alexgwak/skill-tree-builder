@@ -442,7 +442,7 @@ describe('searching', () => {
     const { user } = renderApp();
     await screen.findByRole('group', { name: 'a, Available' });
     await user.type(screen.getByRole('searchbox'), 'b');
-    await user.click(await screen.findByRole('checkbox', { name: 'Show matches only' }));
+    await user.click(await screen.findByRole('button', { name: 'Show matches only' }));
 
     await waitFor(() => expect(screen.queryByRole('group', { name: /^c,/ })).toBeNull());
     expect(screen.queryByRole('group', { name: /^d,/ })).toBeNull();
