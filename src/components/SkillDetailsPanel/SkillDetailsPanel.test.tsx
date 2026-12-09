@@ -42,15 +42,14 @@ function renderPanel(selectedId: SkillId | null) {
 const toggleButton = () => screen.getByText('Details').closest('button')!;
 
 describe('SkillDetailsPanel', () => {
-  it('asks for a selection when nothing is selected', () => {
+  it('isn’t shown when nothing is selected', () => {
     renderPanel(null);
-    expect(screen.getByRole('complementary', { name: 'Skill details' })).toBeInTheDocument();
-    expect(screen.getByText('Select a skill to see its details here.')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 
   it('treats a selected skill that no longer exists as no selection', () => {
     renderPanel('missing');
-    expect(screen.getByRole('complementary', { name: 'Skill details' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 
   it("shows the skill's status, description, cost and related skills", () => {
