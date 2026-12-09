@@ -1,26 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { isTyping } from './isTyping';
 import { KEY_BINDINGS, matchesKey, type ShortcutName } from './keyBindings';
 import { useShortcutsEnabled } from './shortcutSettings';
-
-/** Inputs that take no text, so a key pressed on one is still free to be a shortcut. */
-const NOT_TEXT_INPUTS = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 'reset']);
-
-/**
- * Whether a key press is text and not a shortcut: typed in a field, or anywhere while a
- * dialog is open.
- */
-function isTyping(target: EventTarget | null): boolean {
-  if (document.querySelector('dialog[open]')) {
-    return true;
-  }
-  if (target instanceof HTMLInputElement) {
-    return !NOT_TEXT_INPUTS.has(target.type);
-  }
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || target.matches('textarea, select'))
-  );
-}
 
 /**
  * Runs `action` when the shortcut's key is pressed, wherever focus is, unless shortcuts

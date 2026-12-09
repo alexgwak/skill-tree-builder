@@ -53,6 +53,7 @@ export const KEY_BINDINGS = {
     label: 'Move',
     scope: 'edit',
   },
+  // Also deletes the selected connection, which the canvas listens for itself.
   deleteSkill: {
     keys: ['Delete', 'Backspace'],
     display: 'Delete',
