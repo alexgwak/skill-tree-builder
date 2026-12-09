@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Icon, type IconName } from '../components/Icon/Icon';
+import { Tooltip } from '../components/Tooltip/Tooltip';
 import type { Tone } from './notices';
 import styles from './Toasts.module.css';
 import { useToasts } from './useFeedback';
@@ -26,7 +27,7 @@ interface ToastsProps {
 }
 
 /**
- * Short messages, stacked at the top of the nearest positioned container. Screen
+ * Short messages, stacked under the nearest positioned container. Screen
  * readers already heard each one through the live region, so this list isn't live itself.
  *
  * Each toast has a close button, and goes away by itself after `TOAST_DURATION_MS`. The
@@ -57,14 +58,16 @@ export function Toasts({ toasts, onDismiss }: ToastsProps) {
           <li key={id} className={styles.toast} data-tone={tone}>
             <Icon name={TONE_ICONS[tone]} className={styles.icon} />
             <p className={styles.message}>{message}</p>
-            <button
-              type="button"
-              className={styles.close}
-              aria-label="Dismiss notification"
-              onClick={() => close(id)}
-            >
-              <Icon name="close" />
-            </button>
+            <Tooltip label="Dismiss">
+              <button
+                type="button"
+                className={styles.close}
+                aria-label="Dismiss notification"
+                onClick={() => close(id)}
+              >
+                <Icon name="close" />
+              </button>
+            </Tooltip>
             <span
               className={styles.timer}
               style={{ animationDuration: `${TOAST_DURATION_MS}ms` }}
@@ -78,9 +81,8 @@ export function Toasts({ toasts, onDismiss }: ToastsProps) {
 }
 
 /**
- * The `FeedbackProvider`'s toasts. The app places this where toasts cover the least: at
- * the top of the canvas, clear of the toolbar, the details panel and the zoom controls.
- * On larger screens they sit in its top right corner; on small ones, centered.
+ * The `FeedbackProvider`'s toasts. The app places this in the toolbar, so they show under
+ * it and as wide as it.
  */
 export function ToastOutlet() {
   const { toasts, dismiss } = useToasts();

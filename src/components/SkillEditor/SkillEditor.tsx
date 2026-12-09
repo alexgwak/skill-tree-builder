@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useId, useRef, useState } from 'react';
 import { getRelockCascade, getStatus } from '../../domain/graph';
 import type { PreviewIntent } from '../../domain/preview';
 import type { SkillId } from '../../domain/types';
@@ -18,6 +18,7 @@ import { placeNewSkill } from './placement';
 import styles from './SkillEditor.module.css';
 import { usePreview } from './usePreview';
 import { useSkillSearch } from './useSkillSearch';
+import { useViewInsets } from './useViewInsets';
 
 /** Which dialog is open, if any. */
 type DialogState =
@@ -37,9 +38,9 @@ function describeDeletion(name: string, connections: number): string {
 }
 
 /**
- * The editing screen: toolbar, canvas, details panel and dialogs. It owns the editor's UI
- * state, which isn't saved: the selected skill, the open dialog, the previewed action and
- * the search.
+ * The editing screen: the canvas, with the toolbar and details panel floating over it, and
+ * dialogs. It owns the editor's UI state, which isn't saved: the selected skill, the open
+ * dialog, the previewed action and the search.
  * Must be used inside a `ReactFlowProvider`, so the toolbar and dialogs can move the canvas.
  */
 export function SkillEditor() {
@@ -47,7 +48,11 @@ export function SkillEditor() {
   const actions = useSkillTreeActions();
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
-  const { getViewCenter, revealSkill, fitSkills } = useCanvasNavigation();
+  // What the floating panels cover, so the canvas moves skills into the part left visible.
+  const editorRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const viewInsets = useViewInsets(editorRef, viewRef);
+  const { getViewCenter, revealSkill, fitSkills } = useCanvasNavigation(viewInsets);
   const addSkillRef = useRef<HTMLButtonElement>(null);
   const search = useSkillSearch(tree);
   const mainId = useId();
@@ -165,12 +170,6 @@ export function SkillEditor() {
     }
   };
 
-  const skills = Object.values(tree.skills);
-  const progress = {
-    unlocked: skills.filter((skill) => skill.unlocked).length,
-    total: skills.length,
-  };
-
   const editedSkill = dialog?.type === 'edit' ? tree.skills[dialog.id] : undefined;
   const deletedSkill = dialog?.type === 'delete' ? tree.skills[dialog.id] : undefined;
   const relockedSkill = dialog?.type === 'relock' ? tree.skills[dialog.id] : undefined;
@@ -182,8 +181,16 @@ export function SkillEditor() {
       ).length
     : 0;
 
+  // The same insets for the stylesheets: toasts and the zoom controls stay in view too.
+  const insetVariables = {
+    '--view-top': `${viewInsets.top}px`,
+    '--view-right': `${viewInsets.right}px`,
+    '--view-bottom': `${viewInsets.bottom}px`,
+    '--view-left': `${viewInsets.left}px`,
+  } as CSSProperties;
+
   return (
-    <div className={styles.editor}>
+    <div ref={editorRef} className={styles.editor} style={insetVariables}>
       {/* The first stop for Tab: past the toolbar, straight to the skills. */}
       <a href={`#${mainId}`} className={styles.skipLink}>
         Skip to skill tree
@@ -191,7 +198,7 @@ export function SkillEditor() {
       <Toolbar
         onAddSkill={() => setDialog({ type: 'create' })}
         addSkillRef={addSkillRef}
-        progress={progress}
+        notices={<ToastOutlet />}
         search={
           <SearchBar
             query={search.query}
@@ -213,8 +220,8 @@ export function SkillEditor() {
           onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
           search={search.result}
           showMatchesOnly={search.showMatchesOnly}
+          viewInsets={viewInsets}
         />
-        <ToastOutlet />
       </main>
       <SkillDetailsPanel
         tree={tree}
@@ -225,6 +232,8 @@ export function SkillEditor() {
         onEdit={(id) => setDialog({ type: 'edit', id })}
         onDelete={(id) => setDialog({ type: 'delete', id })}
       />
+      {/* Empty: marks the part of the canvas the panels leave visible, for measuring. */}
+      <div ref={viewRef} className={styles.view} />
       {dialog?.type === 'create' && (
         <SkillForm tree={tree} onSubmit={createSkill} onCancel={() => setDialog(null)} />
       )}
