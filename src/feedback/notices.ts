@@ -69,6 +69,12 @@ export function describeEvent(tree: TreeState, event: FeedbackEvent): Notice {
       return event.relock
         ? { message: describeRelock(tree, event.relock), tone: 'warning', toast: true }
         : status(`${name(event.source)} is now a prerequisite of ${name(event.target)}.`);
+    case 'prerequisite/removed':
+      return status(
+        event.available
+          ? `${name(event.source)} is no longer a prerequisite of ${name(event.target)}, which is now available.`
+          : `${name(event.source)} is no longer a prerequisite of ${name(event.target)}.`,
+      );
     case 'unlock/rejected':
       return {
         message: `${name(event.id)} is locked. Unlock ${formatSkillNames(tree, event.missing)} first.`,

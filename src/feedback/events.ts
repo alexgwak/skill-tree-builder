@@ -29,6 +29,8 @@ export type FeedbackEvent =
       target: SkillId;
       relock: RequirementRelock | null;
     }
+  /** `available`: removing it left the target with nothing more to wait for. */
+  | { type: 'prerequisite/removed'; source: SkillId; target: SkillId; available: boolean }
   /** A locked skill can't be unlocked; `missing` are its prerequisites that aren't unlocked. */
   | { type: 'unlock/rejected'; id: SkillId; missing: SkillId[] }
   /** `path` leads from `target` to `source`: the loop the connection would close. */
