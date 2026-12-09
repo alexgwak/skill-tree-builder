@@ -97,4 +97,32 @@ describe('SettingsMenu', () => {
     await openSettings(user);
     expect(screen.queryByRole('checkbox', { name: 'Vibrate' })).toBeNull();
   });
+
+  it('opens with its shortcut, and lists every key', async () => {
+    const { user } = renderMenu();
+    await user.keyboard('s');
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    // The reference lists every key: shortcuts, and the keys on a skill and in search.
+    expect(dialog).toHaveTextContent('Add skillN');
+    expect(dialog).toHaveTextContent('Unlock or re-lockEnter or Space');
+    expect(dialog).toHaveTextContent('Close or clear the latestEsc');
+  });
+
+  it('turns the single-key shortcuts off and on', async () => {
+    const { user } = renderMenu();
+    await openSettings(user);
+    const toggle = screen.getByRole('checkbox', { name: 'Single-key shortcuts' });
+    expect(toggle).toBeChecked();
+
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.keyboard('s');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await openSettings(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Single-key shortcuts' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.keyboard('s');
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+  });
 });
