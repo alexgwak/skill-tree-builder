@@ -89,6 +89,19 @@ export function centerIn(center: { x: number; y: number }, area: Rect, zoom: num
   };
 }
 
+/**
+ * The viewport that keeps what was in the middle of `previousArea` in the middle of
+ * `area`, at the same zoom: for following the visible area as it changes size.
+ */
+export function keepCenter(viewport: Viewport, previousArea: Rect, area: Rect): Viewport {
+  const { x, y, zoom } = viewport;
+  const center = {
+    x: (previousArea.x + previousArea.width / 2 - x) / zoom,
+    y: (previousArea.y + previousArea.height / 2 - y) / zoom,
+  };
+  return centerIn(center, area, zoom);
+}
+
 /** Limits on a fit: the room left around it, in pixels, and the zoom levels allowed. */
 export interface FitOptions {
   space: number;

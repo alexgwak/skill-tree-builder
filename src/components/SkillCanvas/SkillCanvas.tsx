@@ -201,26 +201,14 @@ export function SkillCanvas({
   const instructionsId = `${descriptionId}-instructions`;
   const matchNoteId = `${descriptionId}-match`;
 
-  // When the visible part of the canvas gets smaller, the selected skill could end up
-  // hidden: move the view to keep it in.
-  const { keepSkillInView, fitSkills } = useCanvasNavigation(viewInsets);
+  const { keepSkillInView, fitSkills, adjustToResize, markViewMoved } =
+    useCanvasNavigation(viewInsets);
   const { zoomIn, zoomOut } = useReactFlow();
   const canZoomIn = useStore((state) => state.transform[2] < state.maxZoom);
   const canZoomOut = useStore((state) => state.transform[2] > state.minZoom);
   const canvasWidth = useStore((state) => state.width);
   const canvasHeight = useStore((state) => state.height);
-  const { width: visibleWidth, height: visibleHeight } = visibleArea(
-    { width: canvasWidth, height: canvasHeight },
-    viewInsets,
-  );
-  const lastSize = useRef({ width: visibleWidth, height: visibleHeight });
-  useEffect(() => {
-    const last = lastSize.current;
-    lastSize.current = { width: visibleWidth, height: visibleHeight };
-    if (selectedId && (visibleWidth < last.width || visibleHeight < last.height)) {
-      keepSkillInView(selectedId);
-    }
-  }, [visibleWidth, visibleHeight, selectedId, keepSkillInView]);
+  const visible = visibleArea({ width: canvasWidth, height: canvasHeight }, viewInsets);
 
   // While a prerequisite is dragged onto a skill, its consequences show straight away.
   const connecting = useConnection(selectConnection);
@@ -272,9 +260,48 @@ export function SkillCanvas({
   }, [nodesInitialized, nodes, fitSkills]);
 
   const fitAll = () => fitSkills(visibleNodeIds(nodes));
-  const zoomInKey = useShortcut('zoomIn', () => void zoomIn());
-  const zoomOutKey = useShortcut('zoomOut', () => void zoomOut());
+  // Zooming is the user moving the view, so it no longer counts as fitted.
+  const zoomInBy = () => {
+    markViewMoved();
+    void zoomIn();
+  };
+  const zoomOutBy = () => {
+    markViewMoved();
+    void zoomOut();
+  };
+  const zoomInKey = useShortcut('zoomIn', zoomInBy);
+  const zoomOutKey = useShortcut('zoomOut', zoomOutBy);
   const fitViewKey = useShortcut('fitView', fitAll);
+
+  // When the visible part of the canvas changes size (the window is resized, a phone is
+  // turned, the page is zoomed), the view follows: see `adjustToResize`. Before the
+  // browser paints, so the tree doesn't jump. If the selected skill would still end up
+  // out of view, the view moves a little more to keep it in.
+  const { x: visibleX, y: visibleY, width: visibleWidth, height: visibleHeight } = visible;
+  const lastVisible = useRef(visible);
+  const latest = useRef({ nodes, selectedId });
+  useEffect(() => {
+    latest.current = { nodes, selectedId };
+  });
+  useLayoutEffect(() => {
+    const previous = lastVisible.current;
+    const current = { x: visibleX, y: visibleY, width: visibleWidth, height: visibleHeight };
+    lastVisible.current = current;
+    const changed =
+      previous.x !== current.x ||
+      previous.y !== current.y ||
+      previous.width !== current.width ||
+      previous.height !== current.height;
+    // Nothing to follow until the canvas has a size and the tree has been fitted once.
+    if (!changed || previous.width === 0 || previous.height === 0 || !fitted.current) {
+      return;
+    }
+    adjustToResize(previous, visibleNodeIds(latest.current.nodes));
+    const selected = latest.current.selectedId;
+    if (selected && (current.width < previous.width || current.height < previous.height)) {
+      keepSkillInView(selected);
+    }
+  }, [visibleX, visibleY, visibleWidth, visibleHeight, adjustToResize, keepSkillInView]);
 
   const descriptions = useMemo(
     () =>
@@ -573,6 +600,8 @@ export function SkillCanvas({
             edgeTypes={edgeTypes}
             onNodesChange={onNodesChange}
             onConnect={onConnect}
+            // A pan or zoom by hand. React Flow passes no event when the code moved the view.
+            onMoveStart={(event) => event && markViewMoved()}
             onEdgesChange={onEdgesChange}
             onReconnect={onReconnect}
             // The selected connection is drawn over the skills, so its ends can be grabbed
@@ -617,7 +646,7 @@ export function SkillCanvas({
                   aria-label="Zoom in"
                   aria-keyshortcuts={zoomInKey}
                   disabled={!canZoomIn}
-                  onClick={() => void zoomIn()}
+                  onClick={zoomInBy}
                 >
                   <Icon name="plus" />
                 </ControlButton>
@@ -627,7 +656,7 @@ export function SkillCanvas({
                   aria-label="Zoom out"
                   aria-keyshortcuts={zoomOutKey}
                   disabled={!canZoomOut}
-                  onClick={() => void zoomOut()}
+                  onClick={zoomOutBy}
                 >
                   <Icon name="minus" />
                 </ControlButton>

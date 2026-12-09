@@ -1,7 +1,16 @@
 import { useReactFlow, useStoreApi } from '@xyflow/react';
 import { useCallback } from 'react';
 import type { Position, SkillId } from '../../domain/types';
-import { centerIn, fitInArea, type Insets, NO_INSETS, panToInclude, visibleArea } from './viewport';
+import {
+  centerIn,
+  fitInArea,
+  type Insets,
+  keepCenter,
+  NO_INSETS,
+  panToInclude,
+  type Rect,
+  visibleArea,
+} from './viewport';
 
 /** How long panning to a skill takes, unless the user prefers reduced motion. */
 const PAN_DURATION_MS = 300;
@@ -14,6 +23,13 @@ const VIEW_MARGIN = 16;
 
 /** The room `fitSkills` leaves around the skills, inside the visible area, in pixels. */
 const FIT_SPACE = 32;
+
+/**
+ * Whether each canvas's view is still as the last fit left it: the tree in the middle, as
+ * large as it fits. Kept per React Flow store, so every user of the hook below shares it.
+ * It becomes true on a fit, and false when anything else moves the view.
+ */
+const fittedViews = new WeakMap<object, boolean>();
 
 function prefersReducedMotion(): boolean {
   return (
@@ -42,6 +58,11 @@ function findNodeElement(id: SkillId): HTMLElement | undefined {
  *   past 100%.
  * - `keepSkillInView(id)`: pans the least it can to show a skill whole, if it isn't. Focus
  *   stays where it is.
+ * - `adjustToResize(previousArea, ids)`: follows a change in the visible area's size, such
+ *   as the window being resized. A view that is still fitted is fitted again to `ids`, so
+ *   the tree stays in the middle and as large as it fits. A view the user has moved keeps
+ *   its zoom, and keeps what was in the middle of it in the middle.
+ * - `markViewMoved()`: the user moved the view, so it no longer counts as fitted.
  */
 export function useCanvasNavigation(insets: Insets = NO_INSETS) {
   const {
@@ -89,6 +110,7 @@ export function useCanvasNavigation(insets: Insets = NO_INSETS) {
         ) {
           const { x, y } = node.internals.positionAbsolute;
           const center = { x: x + width / 2, y: y + height / 2 };
+          fittedViews.set(store, false);
           void setViewport(centerIn(center, getVisibleArea(), getZoom()), {
             duration: prefersReducedMotion() ? 0 : PAN_DURATION_MS,
           });
@@ -99,7 +121,7 @@ export function useCanvasNavigation(insets: Insets = NO_INSETS) {
       };
       requestAnimationFrame(attempt);
     },
-    [getInternalNode, setViewport, getVisibleArea, getZoom],
+    [store, getInternalNode, setViewport, getVisibleArea, getZoom],
   );
 
   const fitSkills = useCallback(
@@ -113,11 +135,28 @@ export function useCanvasNavigation(insets: Insets = NO_INSETS) {
         minZoom,
         maxZoom: 1,
       });
+      fittedViews.set(store, true);
       void setViewport(next, {
         duration: animate && !prefersReducedMotion() ? PAN_DURATION_MS : 0,
       });
     },
     [store, getNodesBounds, getVisibleArea, setViewport],
+  );
+
+  const markViewMoved = useCallback(() => {
+    fittedViews.set(store, false);
+  }, [store]);
+
+  const adjustToResize = useCallback(
+    (previousArea: Rect, ids: SkillId[]) => {
+      if (fittedViews.get(store)) {
+        fitSkills(ids, false);
+        return;
+      }
+      // No animation: this runs on every step of a window being dragged wider.
+      void setViewport(keepCenter(getViewport(), previousArea, getVisibleArea()));
+    },
+    [store, fitSkills, getViewport, getVisibleArea, setViewport],
   );
 
   const keepSkillInView = useCallback(
@@ -136,11 +175,19 @@ export function useCanvasNavigation(insets: Insets = NO_INSETS) {
         VIEW_MARGIN,
       );
       if (next) {
+        fittedViews.set(store, false);
         void setViewport(next, { duration: prefersReducedMotion() ? 0 : PAN_DURATION_MS });
       }
     },
-    [getInternalNode, getVisibleArea, getViewport, setViewport],
+    [store, getInternalNode, getVisibleArea, getViewport, setViewport],
   );
 
-  return { getViewCenter, revealSkill, fitSkills, keepSkillInView };
+  return {
+    getViewCenter,
+    revealSkill,
+    fitSkills,
+    keepSkillInView,
+    adjustToResize,
+    markViewMoved,
+  };
 }

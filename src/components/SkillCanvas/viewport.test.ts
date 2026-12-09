@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centerIn, fitInArea, NO_INSETS, panToInclude, visibleArea } from './viewport';
+import { centerIn, fitInArea, keepCenter, NO_INSETS, panToInclude, visibleArea } from './viewport';
 
 const area = { x: 0, y: 0, width: 400, height: 300 };
 const node = { x: 100, y: 100, width: 50, height: 20 };
@@ -106,5 +106,22 @@ describe('fitInArea', () => {
 
   it('stops at the smallest zoom allowed', () => {
     expect(fitInArea({ x: 0, y: 0, width: 7200, height: 100 }, visible, limits).zoom).toBe(0.5);
+  });
+});
+
+describe('keepCenter', () => {
+  it('keeps what was in the middle of the old area in the middle of the new one', () => {
+    // At zoom 2 the flow point (50, 25) is in the middle of the old area, at (210, 150).
+    const viewport = { x: 110, y: 100, zoom: 2 };
+    const before = { x: 10, y: 50, width: 400, height: 200 };
+    const after = { x: 10, y: 50, width: 600, height: 400 };
+    // The same point, in the new middle at (310, 250), at the same zoom.
+    expect(keepCenter(viewport, before, after)).toEqual({ x: 210, y: 200, zoom: 2 });
+  });
+
+  it('changes nothing when the area hasn’t changed', () => {
+    const viewport = { x: -40, y: 12, zoom: 0.75 };
+    const same = { x: 0, y: 60, width: 800, height: 500 };
+    expect(keepCenter(viewport, same, same)).toEqual(viewport);
   });
 });
