@@ -119,6 +119,9 @@ export interface EdgeViewState {
   search: SearchResult | null;
   /** Hide the edges the search fades out. */
   showMatchesOnly: boolean;
+  /** Connections can be selected and changed: Edit mode. */
+  editable?: boolean;
+  selectedEdgeId?: string | null;
 }
 
 /**
@@ -128,7 +131,15 @@ export interface EdgeViewState {
  */
 export function toFlowEdges(
   tree: TreeState,
-  { arrowColors, preview, effects, search, showMatchesOnly }: EdgeViewState,
+  {
+    arrowColors,
+    preview,
+    effects,
+    search,
+    showMatchesOnly,
+    editable = false,
+    selectedEdgeId = null,
+  }: EdgeViewState,
 ): SkillFlowEdge[] {
   return tree.prerequisites.map((prerequisite) => {
     const state: SkillEdgeState = tree.skills[prerequisite.source]?.unlocked
@@ -152,8 +163,14 @@ export function toFlowEdges(
         color: arrowColors[edgePreview ?? edgeSearch ?? state],
       },
       hidden: showMatchesOnly && edgeSearch === 'dimmed',
-      // Edges are edited through the skills they connect, not selected on the canvas.
-      selectable: false,
+      // In Edit mode a connection can be selected, to delete it or to drag one of its ends
+      // to another skill. Only the selected one has ends to drag: otherwise they would be
+      // in the way of the handles that start a new connection.
+      selectable: editable,
+      selected: prerequisite.id === selectedEdgeId,
+      reconnectable: editable && prerequisite.id === selectedEdgeId,
+      // Not in the Tab order, where every connection would come before every skill. The
+      // skill form edits prerequisites with the keyboard.
       focusable: false,
     };
   });

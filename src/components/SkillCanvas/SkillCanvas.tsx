@@ -10,6 +10,7 @@ import {
   type Connection,
   type ConnectionState,
   type Edge,
+  type EdgeChange,
   type FinalConnectionState,
   type IsValidConnection,
   type NodeChange,
@@ -34,13 +35,16 @@ import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
 import { useActiveEffects, useFeedbackSettings } from '../../feedback/useFeedback';
+import { useEscapeLayer } from '../../keyboard/escapeStack';
+import { isTyping } from '../../keyboard/isTyping';
 import { describeKeys, matchesKey } from '../../keyboard/keyBindings';
 import { useShortcut } from '../../keyboard/useShortcut';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { useTheme } from '../../theme/useTheme';
 import { Icon } from '../Icon/Icon';
-import { SkillEdge } from '../SkillEdge/SkillEdge';
+import { SkillEdge, type SkillFlowEdge } from '../SkillEdge/SkillEdge';
+import { SkillEdgeContext, type SkillEdgeContextValue } from '../SkillEdge/SkillEdgeContext';
 import type { EditorMode } from '../SkillEditor/useEditorMode';
 import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
 import { SkillNodeContext, type SkillNodeContextValue } from '../SkillNode/SkillNodeContext';
@@ -194,9 +198,8 @@ export function SkillCanvas({
   const instructionsId = `${descriptionId}-instructions`;
   const matchNoteId = `${descriptionId}-match`;
 
-  // When the visible part of the canvas gets smaller, such as when the details sheet opens
-  // over it on a small screen, the selected skill could end up hidden: move the view to
-  // keep it in.
+  // When the visible part of the canvas gets smaller, the selected skill could end up
+  // hidden: move the view to keep it in.
   const { keepSkillInView, fitSkills } = useCanvasNavigation(viewInsets);
   const { zoomIn, zoomOut } = useReactFlow();
   const canZoomIn = useStore((state) => state.transform[2] < state.maxZoom);
@@ -289,9 +292,72 @@ export function SkillCanvas({
     }),
     [color],
   );
+  // In Edit mode a connection can be selected instead of a skill, never both. Kept here:
+  // nothing outside the canvas needs to know which.
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const editing = mode === 'edit';
+  const activeEdgeId = editing ? selectedEdgeId : null;
+  const activeEdge = tree.prerequisites.find((edge) => edge.id === activeEdgeId);
   const edges = useMemo(
-    () => toFlowEdges(tree, { arrowColors, preview: previewed, effects, search, showMatchesOnly }),
-    [tree, arrowColors, previewed, effects, search, showMatchesOnly],
+    () =>
+      toFlowEdges(tree, {
+        arrowColors,
+        preview: previewed,
+        effects,
+        search,
+        showMatchesOnly,
+        editable: editing,
+        selectedEdgeId: activeEdgeId,
+      }),
+    [tree, arrowColors, previewed, effects, search, showMatchesOnly, editing, activeEdgeId],
+  );
+
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange<SkillFlowEdge>[]) => {
+      for (const change of changes) {
+        if (change.type === 'select') {
+          const { id, selected } = change;
+          setSelectedEdgeId((previous) => (selected ? id : previous === id ? null : previous));
+          if (selected) {
+            onSelectedIdChange(null);
+          }
+        }
+      }
+    },
+    [onSelectedIdChange],
+  );
+
+  const deleteConnection = useCallback(
+    (source: SkillId, target: SkillId) => {
+      actions.disconnect(source, target);
+      setSelectedEdgeId(null);
+      onPreview('hover', null);
+    },
+    [actions, onPreview],
+  );
+
+  // Escape lets go of the selected connection, in turn with everything else it dismisses.
+  useEscapeLayer(activeEdge !== undefined, () => setSelectedEdgeId(null), activeEdgeId);
+
+  // Delete removes the selected connection. A connection can't have keyboard focus, so
+  // the key is listened for on the whole page while one is selected.
+  useEffect(() => {
+    if (!activeEdge) {
+      return;
+    }
+    const onDeleteKey = (event: globalThis.KeyboardEvent) => {
+      if (matchesKey('deleteSkill', event) && !event.defaultPrevented && !isTyping(event.target)) {
+        event.preventDefault();
+        deleteConnection(activeEdge.source, activeEdge.target);
+      }
+    };
+    document.addEventListener('keydown', onDeleteKey);
+    return () => document.removeEventListener('keydown', onDeleteKey);
+  }, [activeEdge, deleteConnection]);
+
+  const edgeContext = useMemo<SkillEdgeContextValue>(
+    () => ({ onDelete: deleteConnection, onPreview }),
+    [deleteConnection, onPreview],
   );
 
   const playing = mode === 'play';
@@ -326,6 +392,13 @@ export function SkillCanvas({
 
   const onConnect = useCallback(
     (connection: Connection) => actions.connect(connection.source, connection.target),
+    [actions],
+  );
+
+  // One end of the selected connection was dragged to another skill.
+  const onReconnect = useCallback(
+    (previous: SkillFlowEdge, connection: Connection) =>
+      actions.reconnect(previous, { source: connection.source, target: connection.target }),
     [actions],
   );
 
@@ -417,6 +490,7 @@ export function SkillCanvas({
     }
     if (!playing) {
       onSelectedIdChange(id);
+      setSelectedEdgeId(null);
     } else if (hasKeyboardFocus(event.target)) {
       onPreview('focus', { type: 'activate', id });
     }
@@ -487,72 +561,83 @@ export function SkillCanvas({
 
   return (
     <div className={styles.canvas} data-mode={mode}>
-      <SkillNodeContext.Provider value={nodeContext}>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={onNodesChange}
-          onConnect={onConnect}
-          onConnectEnd={onConnectEnd}
-          onNodeClick={onNodeClick}
-          onNodeMouseEnter={(_, node) =>
-            playing && onPreview('hover', { type: 'activate', id: node.id })
-          }
-          nodesDraggable={!playing}
-          nodesConnectable={!playing}
-          elementsSelectable={!playing}
-          onNodeMouseLeave={() => onPreview('hover', null)}
-          isValidConnection={isValidConnection}
-          deleteKeyCode={null}
-          multiSelectionKeyCode={null}
-          selectionKeyCode={null}
-          onKeyDown={onKeyDown}
-          onPointerDownCapture={onPointerDownCapture}
-          onPointerMoveCapture={onPointerMoveCapture}
-          onPointerUpCapture={cancelHold}
-          onPointerCancelCapture={cancelHold}
-          // On touch screens the browser's own menu would open on a press and hold.
-          onNodeContextMenu={(event) => playing && event.preventDefault()}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          aria-label="Skill tree"
-        >
-          <Background />
-          {/*
+      <SkillEdgeContext.Provider value={edgeContext}>
+        <SkillNodeContext.Provider value={nodeContext}>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
+            onConnect={onConnect}
+            onEdgesChange={onEdgesChange}
+            onReconnect={onReconnect}
+            // The selected connection is drawn over the skills, so its ends can be grabbed
+            // where they meet a skill's own handles.
+            elevateEdgesOnSelect
+            onConnectEnd={onConnectEnd}
+            onNodeClick={onNodeClick}
+            onNodeMouseEnter={(_, node) =>
+              playing && onPreview('hover', { type: 'activate', id: node.id })
+            }
+            nodesDraggable={!playing}
+            nodesConnectable={!playing}
+            elementsSelectable={!playing}
+            onNodeMouseLeave={() => onPreview('hover', null)}
+            isValidConnection={isValidConnection}
+            deleteKeyCode={null}
+            multiSelectionKeyCode={null}
+            selectionKeyCode={null}
+            onKeyDown={onKeyDown}
+            onPointerDownCapture={onPointerDownCapture}
+            onPointerMoveCapture={onPointerMoveCapture}
+            onPointerUpCapture={cancelHold}
+            onPointerCancelCapture={cancelHold}
+            // On touch screens the browser's own menu would open on a press and hold.
+            onNodeContextMenu={(event) => playing && event.preventDefault()}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            aria-label="Skill tree"
+          >
+            <Background />
+            {/*
           The app's own buttons in place of React Flow's: theirs have no tooltips, and
           their fit button centers on the whole canvas, under the panels.
         */}
-          <Controls showZoom={false} showFitView={false} showInteractive={false}>
-            <Tooltip label="Zoom in" shortcut={zoomInKey} side="right">
-              <ControlButton
-                aria-label="Zoom in"
-                aria-keyshortcuts={zoomInKey}
-                disabled={!canZoomIn}
-                onClick={() => void zoomIn()}
-              >
-                <Icon name="plus" />
-              </ControlButton>
-            </Tooltip>
-            <Tooltip label="Zoom out" shortcut={zoomOutKey} side="right">
-              <ControlButton
-                aria-label="Zoom out"
-                aria-keyshortcuts={zoomOutKey}
-                disabled={!canZoomOut}
-                onClick={() => void zoomOut()}
-              >
-                <Icon name="minus" />
-              </ControlButton>
-            </Tooltip>
-            <Tooltip label="Fit view" shortcut={fitViewKey} side="right">
-              <ControlButton aria-label="Fit view" aria-keyshortcuts={fitViewKey} onClick={fitAll}>
-                <Icon name="fit" />
-              </ControlButton>
-            </Tooltip>
-          </Controls>
-        </ReactFlow>
-      </SkillNodeContext.Provider>
+            <Controls showZoom={false} showFitView={false} showInteractive={false}>
+              <Tooltip label="Zoom in" shortcut={zoomInKey} side="right">
+                <ControlButton
+                  aria-label="Zoom in"
+                  aria-keyshortcuts={zoomInKey}
+                  disabled={!canZoomIn}
+                  onClick={() => void zoomIn()}
+                >
+                  <Icon name="plus" />
+                </ControlButton>
+              </Tooltip>
+              <Tooltip label="Zoom out" shortcut={zoomOutKey} side="right">
+                <ControlButton
+                  aria-label="Zoom out"
+                  aria-keyshortcuts={zoomOutKey}
+                  disabled={!canZoomOut}
+                  onClick={() => void zoomOut()}
+                >
+                  <Icon name="minus" />
+                </ControlButton>
+              </Tooltip>
+              <Tooltip label="Fit view" shortcut={fitViewKey} side="right">
+                <ControlButton
+                  aria-label="Fit view"
+                  aria-keyshortcuts={fitViewKey}
+                  onClick={fitAll}
+                >
+                  <Icon name="fit" />
+                </ControlButton>
+              </Tooltip>
+            </Controls>
+          </ReactFlow>
+        </SkillNodeContext.Provider>
+      </SkillEdgeContext.Provider>
       {/* Read by screen readers through each skill's aria-describedby; never shown. */}
       <div hidden>
         <p id={matchNoteId}>Matches the search.</p>

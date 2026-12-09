@@ -1,5 +1,5 @@
 import { Handle, NodeToolbar, Position, type Node, type NodeProps } from '@xyflow/react';
-import { memo, useContext, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { memo, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { NodePreview } from '../../domain/preview';
 import type { SearchState } from '../../domain/search';
 import type { SkillStatus } from '../../domain/types';
@@ -69,6 +69,19 @@ function SkillNodeView({ id, data, selected }: NodeProps<SkillFlowNode>) {
   }, [effectKey]);
 
   const style = effect && ({ '--effect-delay': `${effect.delayMs}ms` } as CSSProperties);
+  // When the buttons go away with the pointer or focus still on Delete (the skill was
+  // deselected), nothing tells the canvas they left, so its preview is taken back here.
+  const hasButtons = mode === 'edit' && selected;
+  useEffect(() => {
+    if (!hasButtons) {
+      return;
+    }
+    return () => {
+      onPreview('hover', null);
+      onPreview('focus', null);
+    };
+  }, [hasButtons, onPreview]);
+
   /** Shows what deleting would remove while the pointer or focus is on Delete. */
   const previewDelete = {
     onMouseEnter: () => onPreview('hover', { type: 'delete', id }),
@@ -109,7 +122,7 @@ function SkillNodeView({ id, data, selected }: NodeProps<SkillFlowNode>) {
       </SkillDetailsCard>
       {/* Above the skill's right end, clear of the connection coming into its middle. */}
       <NodeToolbar
-        isVisible={mode === 'edit' && selected}
+        isVisible={hasButtons}
         position={Position.Top}
         align="end"
         offset={8}
