@@ -48,12 +48,62 @@
     --space-6: 1.5rem;
     --space-8: 2rem;
 
+    /*
+     * The border of buttons: quiet, so they blend into the panel they are on. Fields use
+     * `--color-border`, which has the contrast a field's outline needs.
+     */
+    --control-border: var(--color-border-subtle);
+
+    /* Checkboxes, radio buttons and sliders take the theme's color, not the browser's blue. */
+    accent-color: var(--color-accent);
+
     /* Until ThemeProvider sets the theme, use the browser's own light or dark colors. */
     color-scheme: light dark;
     font-family: var(--font-family, system-ui, sans-serif);
     line-height: 1.5;
     color: var(--color-text, CanvasText);
     background: var(--color-surface, Canvas);
+  }
+
+  /*
+   * Scrollbars everywhere: no track, only a thin rounded thumb that floats over the
+   * content's own background, darker while the pointer is on it.
+   */
+  ::-webkit-scrollbar {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* The clear border keeps the thumb off the edge it scrolls along. */
+  ::-webkit-scrollbar-thumb {
+    border: 0.1875rem solid transparent;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-text) 25%, transparent);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+  }
+
+  /* Browsers without those parts, such as Firefox: the standard, plainer way. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--color-text) 25%, transparent) transparent;
+    }
+  }
+
+  /* Asked for more contrast: buttons get the outline that fields have. */
+  @media (prefers-contrast: more) {
+    :root {
+      --control-border: var(--color-border);
+    }
   }
 
   body {
@@ -65,11 +115,7 @@
     outline-offset: 2px;
   }
 
-  /*
-   * Read by screen readers, but not shown. `display: none` would hide it from them too.
-   * The `-small` version applies only on small screens (below 48rem, the same breakpoint
-   * as the layout), such as for a button that shows only its icon there.
-   */
+  /* Read by screen readers, but not shown. `display: none` would hide it from them too. */
   .visually-hidden {
     position: absolute;
     inline-size: 1px;
@@ -77,16 +123,5 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  @media (max-width: 48rem) {
-    .visually-hidden-small {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
   }
 }
