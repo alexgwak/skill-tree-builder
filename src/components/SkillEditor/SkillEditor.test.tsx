@@ -114,19 +114,55 @@ describe('moving around with the keyboard', () => {
   });
 });
 
-describe('the details panel', () => {
-  it('shows the selected skill and moves to related skills', async () => {
-    saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
-    const { user } = renderApp();
+describe('a skill’s details', () => {
+  /** a → b, where b has a description and a cost. */
+  function saveDescribedTree() {
+    const tree = buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] });
+    saveTree({
+      ...tree,
+      skills: { ...tree.skills, b: { ...tree.skills.b!, description: 'Second skill', cost: 3 } },
+    });
+  }
+
+  it('in Play mode, show in a card beside the focused skill', async () => {
+    saveDescribedTree();
+    renderApp();
     await selectNode('b, Locked');
 
-    const panel = screen.getByRole('complementary', { name: 'b' });
-    await user.click(within(panel).getByRole('button', { name: 'a, Available' }));
+    const card = await screen.findByRole('tooltip');
+    expect(card).toHaveTextContent('b');
+    expect(card).toHaveTextContent('Locked');
+    expect(card).toHaveTextContent('Second skill');
+    expect(card).toHaveTextContent('Unlock a first.');
+    expect(card).toHaveTextContent('Cost 3');
+  });
 
-    expect(screen.getByRole('complementary', { name: 'a' })).toBeInTheDocument();
-    const node = screen.getByRole('group', { name: 'a, Available' });
-    expect(node).toHaveClass('selected');
-    await waitFor(() => expect(node).toHaveFocus());
+  it('are read to screen readers as part of the skill, in either mode', async () => {
+    saveDescribedTree();
+    renderApp({ mode: 'edit' });
+    expect(await screen.findByRole('group', { name: 'b, Locked' })).toHaveAccessibleDescription(
+      /^Second skill\. Cost 3\. 0 of 1 prerequisite unlocked\. Unlock a first\./,
+    );
+  });
+
+  it('in Edit mode, are a click away: the selected skill has Edit and Delete buttons', async () => {
+    saveDescribedTree();
+    const { user } = renderApp({ mode: 'edit' });
+    await selectNode('b, Locked');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete b' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit b' }));
+    expect(dialog().getByLabelText('Description (optional)')).toHaveValue('Second skill');
+    expect(dialog().getByLabelText('Cost (optional)')).toHaveValue('3');
+  });
+
+  it('in Play mode, the skill has no Edit or Delete buttons', async () => {
+    saveDescribedTree();
+    renderApp();
+    await selectNode('b, Locked');
+    expect(screen.queryByRole('button', { name: 'Edit b' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete b' })).toBeNull();
   });
 });
 
@@ -136,8 +172,7 @@ describe('editing a skill', () => {
     saveTree(buildTree({ skills: ['a', 'b', 'c'], edges: [['a', 'b']], unlocked: ['a', 'b'] }));
     const { user } = renderApp({ mode: 'edit' });
     await selectNode('b, Unlocked');
-    const editButton = screen.getByRole('button', { name: 'Edit' });
-    await user.click(editButton);
+    await user.click(screen.getByRole('button', { name: 'Edit b' }));
 
     const name = dialog().getByLabelText('Name');
     await user.clear(name);
@@ -149,10 +184,11 @@ describe('editing a skill', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByRole('group', { name: 'Skill B, Locked' })).toBeInTheDocument();
-    const panel = screen.getByRole('complementary', { name: 'Skill B' });
-    expect(within(panel).getByRole('button', { name: 'c, Available' })).toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: 'a, Unlocked' })).toBeNull();
-    expect(editButton).toHaveFocus();
+    // Its prerequisite is now c, not a.
+    expect(screen.getByRole('group', { name: 'Skill B, Locked' })).toHaveAccessibleDescription(
+      /Unlock c first\./,
+    );
+    expect(screen.getByRole('button', { name: 'Edit Skill B' })).toHaveFocus();
     // The re-lock is explained, under the skill's new name.
     expect(screen.getByRole('region', { name: 'Notifications' })).toHaveTextContent(
       'Skill B was re-locked: c is now required.',
@@ -163,26 +199,26 @@ describe('editing a skill', () => {
     saveTree(buildTree({ skills: ['a'] }));
     const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit a' }));
     await user.type(dialog().getByLabelText('Name'), ' renamed');
     await user.click(dialog().getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('complementary', { name: 'a' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'a, Available' })).toBeInTheDocument();
   });
 
   it('removes an optional field that is cleared', async () => {
     const tree = buildTree({ skills: ['a'] });
     saveTree({ ...tree, skills: { a: { ...tree.skills.a!, description: 'First skill' } } });
     const { user } = renderApp({ mode: 'edit' });
-    await selectNode('a, Available');
-    expect(screen.getByText('First skill')).toBeInTheDocument();
+    const node = await selectNode('a, Available');
+    expect(node).toHaveAccessibleDescription(/First skill/);
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit a' }));
     await user.clear(dialog().getByLabelText('Description (optional)'));
     await user.click(dialog().getByRole('button', { name: 'Save changes' }));
 
-    expect(screen.queryByText('First skill')).toBeNull();
+    expect(node).not.toHaveAccessibleDescription(/First skill/);
   });
 });
 
@@ -200,7 +236,7 @@ describe('deleting a skill', () => {
     );
     const { user } = renderApp({ mode: 'edit' });
     await selectNode('b, Locked');
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete b' }));
 
     expect(screen.getByRole('dialog', { name: 'Delete skill?' })).toHaveTextContent(
       '“b” will be deleted, along with its 2 connections to other skills. This can’t be undone.',
@@ -210,8 +246,8 @@ describe('deleting a skill', () => {
     expect(screen.queryByRole('group', { name: /^b,/ })).toBeNull();
     // c lost its only prerequisite, so it is available now.
     expect(screen.getByRole('group', { name: 'c, Available' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'a' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('group', { name: 'a, Available' })).toHaveFocus());
+    expect(screen.getByRole('group', { name: 'a, Available' })).toHaveClass('selected');
   });
 
   it('opens the confirmation from the Delete key, and cancelling keeps the skill', async () => {
@@ -274,16 +310,6 @@ describe('unlocking and re-locking', () => {
     expect(c.querySelector('[data-status]')).toHaveAttribute('data-effect', 'available');
   });
 
-  it('keeps focus on the panel button as it changes from Unlock to Re-lock', async () => {
-    saveTree(chain(['a']));
-    const { user } = renderApp();
-    await selectNode('b, Available');
-    await user.click(screen.getByRole('button', { name: 'Unlock' }));
-
-    expect(screen.getByRole('group', { name: 'b, Unlocked' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Re-lock' })).toHaveFocus();
-  });
-
   it('leaves a locked skill locked, and says what it needs', async () => {
     saveTree(chain(['a']));
     const { user } = renderApp();
@@ -302,7 +328,7 @@ describe('unlocking and re-locking', () => {
     saveTree(buildTree({ skills: ['a'], unlocked: ['a'] }));
     const { user } = renderApp();
     await selectNode('a, Unlocked');
-    await user.click(screen.getByRole('button', { name: 'Re-lock' }));
+    await user.keyboard('{Enter}');
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('group', { name: 'a, Available' })).toBeInTheDocument();
@@ -440,7 +466,6 @@ describe('searching', () => {
 
     const c = screen.getByRole('group', { name: 'c, Locked' });
     await waitFor(() => expect(c).toHaveFocus());
-    expect(c).toHaveClass('selected');
 
     await user.click(field);
     await user.keyboard('{Escape}');
@@ -508,11 +533,12 @@ describe('the keyboard cheat sheet', () => {
 });
 
 describe('Escape', () => {
-  const details = () => screen.queryByRole('complementary');
+  /** The selected skill, if any. Edit mode, so no details card is in the way. */
+  const details = () => document.querySelector('.react-flow__node.selected');
 
-  it('closes the selected skill’s details', async () => {
+  it('deselects the selected skill', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     expect(details()).toBeInTheDocument();
 
@@ -522,7 +548,7 @@ describe('Escape', () => {
 
   it('steps back through what was done, latest first, wherever focus is', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     const search = screen.getByRole('searchbox');
     await user.click(search);
@@ -544,7 +570,7 @@ describe('Escape', () => {
 
   it('closes details opened after a search first, then clears the search', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     const search = screen.getByRole('searchbox');
     await user.type(search, 'a');
     await selectNode('a, Available');
@@ -559,7 +585,7 @@ describe('Escape', () => {
 
   it('only closes a dialog while one is open', async () => {
     saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
+    const { user } = renderApp({ mode: 'edit' });
     await selectNode('a, Available');
     await user.click(screen.getByRole('button', { name: 'Settings' }));
 
@@ -569,6 +595,16 @@ describe('Escape', () => {
 });
 
 describe('Edit and Play modes', () => {
+  it('lets go of the selected skill on leaving Edit mode', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { user } = renderApp({ mode: 'edit' });
+    const node = await selectNode('a, Available');
+    expect(node).toHaveClass('selected');
+
+    await user.keyboard('m');
+    expect(node).not.toHaveClass('selected');
+  });
+
   const modeOf = (name: string) => screen.getByRole('radio', { name });
 
   it('opens a tree with skills in Play mode, where a click unlocks', async () => {
@@ -585,31 +621,16 @@ describe('Edit and Play modes', () => {
     expect(modeOf('Edit')).toBeChecked();
   });
 
-  it('in Edit mode, a click on a skill shows its details and changes nothing', async () => {
+  it('in Edit mode, a click on a skill selects it and changes nothing', async () => {
     saveTree(buildTree({ skills: ['a', 'b'], edges: [['a', 'b']] }));
     renderApp({ mode: 'edit' });
     const locked = await selectNode('b, Locked');
     fireEvent.click(locked);
 
-    expect(screen.getByRole('complementary', { name: 'b' })).toBeInTheDocument();
+    expect(locked).toHaveClass('selected');
     expect(screen.getByRole('group', { name: 'b, Locked' })).toBeInTheDocument();
     // No warning that it is locked: nothing was asked of it.
     expect(screen.queryByRole('region', { name: 'Notifications' })).toBeNull();
-  });
-
-  it('offers Edit and Delete only in Edit mode, and unlocking in both', async () => {
-    saveTree(buildTree({ skills: ['a'] }));
-    const { user } = renderApp();
-    await selectNode('a, Available');
-    const panel = within(screen.getByRole('complementary', { name: 'a' }));
-    expect(panel.queryByRole('button', { name: 'Edit' })).toBeNull();
-    expect(panel.queryByRole('button', { name: 'Delete' })).toBeNull();
-    expect(panel.getByRole('button', { name: 'Unlock' })).toBeInTheDocument();
-
-    await user.click(modeOf('Edit'));
-    expect(panel.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
-    expect(panel.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
-    expect(panel.getByRole('button', { name: 'Unlock' })).toBeInTheDocument();
   });
 
   it('switches with its shortcut, and remembers the mode', async () => {

@@ -12,7 +12,6 @@ import { ConfirmDialog } from '../Dialog/ConfirmDialog';
 import { KeyboardCheatSheet } from '../KeyboardCheatSheet/KeyboardCheatSheet';
 import { SkillCanvas, type PreviewSource } from '../SkillCanvas/SkillCanvas';
 import { useCanvasNavigation } from '../SkillCanvas/useCanvasNavigation';
-import { SkillDetailsPanel } from '../SkillDetailsPanel/SkillDetailsPanel';
 import { SkillForm } from '../SkillForm/SkillForm';
 import type { SkillFormResult } from '../SkillForm/skillFormValues';
 import { SearchBar } from '../SearchBar/SearchBar';
@@ -22,7 +21,7 @@ import { placeNewSkill } from './placement';
 import styles from './SkillEditor.module.css';
 import { usePreview } from './usePreview';
 import { useSkillSearch } from './useSkillSearch';
-import { useEditorMode } from './useEditorMode';
+import { useEditorMode, type EditorMode } from './useEditorMode';
 import { useViewInsets } from './useViewInsets';
 
 /** Which dialog is open, if any. */
@@ -43,8 +42,7 @@ function describeDeletion(name: string, connections: number): string {
 }
 
 /**
- * The editing screen: the canvas, with the toolbar and details panel floating over it, and
- * dialogs. It owns the editor's UI state: the mode (Edit or Play), which is saved, and the
+ * The editing screen: the canvas, with the toolbar floating over it, and dialogs. It owns the editor's UI state: the mode (Edit or Play), which is saved, and the
  * selected skill, the open dialog, the previewed action and the search, which aren't.
  * Must be used inside a `ReactFlowProvider`, so the toolbar and dialogs can move the canvas.
  */
@@ -53,8 +51,15 @@ export function SkillEditor() {
   const actions = useSkillTreeActions();
   const [selectedId, setSelectedId] = useState<SkillId | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
-  const [mode, setMode] = useEditorMode(Object.keys(tree.skills).length === 0);
-  // What the floating panels cover, so the canvas moves skills into the part left visible.
+  const [mode, setEditorMode] = useEditorMode(Object.keys(tree.skills).length === 0);
+  // Only Edit mode has a selection: leaving it lets go of the selected skill.
+  const setMode = (next: EditorMode) => {
+    setEditorMode(next);
+    if (next === 'play') {
+      setSelectedId(null);
+    }
+  };
+  // What the floating toolbar covers, so the canvas moves skills into the part left visible.
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const viewInsets = useViewInsets(editorRef, viewRef);
@@ -62,7 +67,7 @@ export function SkillEditor() {
   const addSkillRef = useRef<HTMLButtonElement>(null);
   const search = useSkillSearch(tree);
   const mainId = useId();
-  // Escape closes the selected skill's details. Selecting another skill counts as new.
+  // Escape deselects the selected skill. Selecting another skill counts as new.
   useEscapeLayer(
     selectedId !== null,
     () => {
@@ -98,6 +103,10 @@ export function SkillEditor() {
       setFocused(intent);
     }
   }, []);
+
+  // Stable, so asking doesn't re-render every skill on the canvas.
+  const requestEdit = useCallback((id: SkillId) => setDialog({ type: 'edit', id }), []);
+  const requestDelete = useCallback((id: SkillId) => setDialog({ type: 'delete', id }), []);
 
   /** Adds the skill (see `placeNewSkill` for where), then selects it and moves focus to it. */
   const createSkill = ({ prerequisiteIds, ...details }: SkillFormResult) => {
@@ -150,8 +159,11 @@ export function SkillEditor() {
     dismissPreview();
   };
 
+  /** Moves the view and keyboard focus to a skill, and in Edit mode selects it. */
   const selectSkill = (id: SkillId) => {
-    setSelectedId(id);
+    if (mode === 'edit') {
+      setSelectedId(id);
+    }
     revealSkill(id);
   };
 
@@ -242,10 +254,11 @@ export function SkillEditor() {
           onSelectedIdChange={setSelectedId}
           mode={mode}
           onActivate={activateSkill}
-          onEditRequest={(id) => setDialog({ type: 'edit', id })}
+          onEditRequest={requestEdit}
           preview={preview}
           onPreview={requestPreview}
-          onDeleteRequest={(id) => setDialog({ type: 'delete', id })}
+          onPreviewDismiss={dismissPreview}
+          onDeleteRequest={requestDelete}
           search={search.result}
           showMatchesOnly={search.showMatchesOnly}
           viewInsets={viewInsets}
@@ -255,16 +268,6 @@ export function SkillEditor() {
       <p className="visually-hidden" aria-live="polite">
         {mode === 'edit' ? 'Edit mode' : 'Play mode'}
       </p>
-      <SkillDetailsPanel
-        tree={tree}
-        selectedId={selectedId}
-        onSelectSkill={selectSkill}
-        onActivate={activateSkill}
-        onPreview={requestPreview}
-        onEdit={(id) => setDialog({ type: 'edit', id })}
-        onDelete={(id) => setDialog({ type: 'delete', id })}
-        mode={mode}
-      />
       {cheatSheetPinned && (
         <KeyboardCheatSheet onUnpin={() => setCheatSheetPinned(false)} mode={mode} />
       )}
