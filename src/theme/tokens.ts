@@ -19,6 +19,8 @@ export const palette = {
     /** The lightest gray with 3:1 contrast against white and gray 50: for field outlines. */
     450: '#878e9b',
     500: '#6b7280',
+    /** The lightest gray with 4.5:1 contrast against gray 200: for small text on it. */
+    550: '#5d6673',
     600: '#4b5563',
     700: '#374151',
     900: '#111827',
@@ -28,12 +30,16 @@ export const palette = {
     50: '#fafafa',
     300: '#d4d4d4',
     400: '#a3a3a3',
+    /** The darkest gray with 4.5:1 contrast against neutral 800: for small text on it. */
+    450: '#8e8e8e',
     500: '#737373',
     800: '#262626',
     900: '#171717',
     950: '#0a0a0a',
   },
   green: {
+    /** White, as far towards green 800 as small text on it can go and keep 4.5:1. */
+    200: '#c2d7ca',
     400: '#4ade80',
     700: '#15803d',
     800: '#166534',
@@ -85,12 +91,19 @@ export interface ColorTokens {
   nodeLockedBg: string;
   nodeLockedBorder: string;
   nodeLockedText: string;
+  /**
+   * A skill's description: quieter than its name, as secondary text is, and as quiet as
+   * small text can be on that skill's background (4.5:1).
+   */
+  nodeLockedDescription: string;
   nodeAvailableBg: string;
   nodeAvailableBorder: string;
   nodeAvailableText: string;
+  nodeAvailableDescription: string;
   nodeUnlockedBg: string;
   nodeUnlockedBorder: string;
   nodeUnlockedText: string;
+  nodeUnlockedDescription: string;
   /** Skills faded out because they don't match the search. */
   nodeDimmedBg: string;
   nodeDimmedBorder: string;
