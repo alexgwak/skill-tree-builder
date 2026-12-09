@@ -1,8 +1,12 @@
 import { getDescendants, getPrerequisiteIds } from '../../domain/graph';
 import type { Skill, SkillId, TreeState } from '../../domain/types';
 
-export const NAME_MAX_LENGTH = 60;
-export const DESCRIPTION_MAX_LENGTH = 500;
+/**
+ * A skill shows its name on one line and its description on three, so both are kept to
+ * lengths that fit there. Text that is unusually wide can still be cut short on the skill.
+ */
+export const NAME_MAX_LENGTH = 24;
+export const DESCRIPTION_MAX_LENGTH = 90;
 export const COST_MAX = 999;
 
 /** What the form's fields hold while the user types: text, as entered. */

@@ -72,7 +72,7 @@ describe('SkillForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(name).toHaveFocus();
     expect(name).toBeInvalid();
-    expect(name).toHaveAccessibleDescription('Enter a name.');
+    expect(name).toHaveAccessibleDescription('Enter a name. 0 of 24 characters');
     expect(screen.getByLabelText('Cost (optional)')).toHaveAccessibleDescription(
       'Enter a whole number from 0 to 999, or leave it empty.',
     );
