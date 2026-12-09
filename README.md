@@ -4,7 +4,7 @@ An interactive skill tree builder: add skills to a canvas, connect them with pre
 
 **Live demo:** https://alexgwak.github.io/skill-tree-builder/
 
-![Play mode: a details card beside a locked skill, with the skills it still needs outlined](docs/screenshots/play.png)
+![Play mode: the demo tree, each skill showing its description and cost, with the skills a locked skill still needs outlined](docs/screenshots/play.png)
 
 |                                                            Edit mode, dark theme                                                            |                       On a phone                        |
 | :-----------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------: |
@@ -25,14 +25,13 @@ Then open http://localhost:5173. The tree is saved in the browser's localStorage
 
 ## Using it
 
-Each skill is **locked**, **available** (its prerequisites are unlocked) or **unlocked**, shown by color, an icon, a label and the border style. The app has two modes, switched in the toolbar or with `M`. A first visit opens on a demo tree in Play mode.
+Each skill is **locked**, **available** (its prerequisites are unlocked) or **unlocked**, shown by color, an icon and the border style. Its description and cost are on the skill. The app has two modes, switched in the toolbar or with `M`. A first visit opens on a demo tree in Play mode.
 
-|                      | Play: use the tree                       | Edit: build it                                         |
-| -------------------- | ---------------------------------------- | ------------------------------------------------------ |
-| Click or tap a skill | Unlocks or re-locks it                   | Selects it, showing its Edit and Delete buttons        |
-| Drag                 | Pans the view                            | Moves a skill on the grid, or connects two handles     |
-| Details              | Hover, Tab to, or press and hold a skill | In the skill's form                                    |
-| Connections          | Show what is met                         | Click one to delete it, or drag an end to reconnect it |
+|                      | Play: use the tree     | Edit: build it                                         |
+| -------------------- | ---------------------- | ------------------------------------------------------ |
+| Click or tap a skill | Unlocks or re-locks it | Selects it, showing its Edit and Delete buttons        |
+| Drag                 | Pans the view          | Moves a skill on the grid, or connects two handles     |
+| Connections          | Show what is met       | Click one to delete it, or drag an end to reconnect it |
 
 - **Add skill** (`N`), **search** (`/`) and **Settings** (`S`) are in the toolbar. Settings lists every key, and `?` pins the shortcuts to the canvas.
 - **Re-locking** a skill also re-locks every skill that depends on it, after a confirmation.
@@ -40,15 +39,15 @@ Each skill is **locked**, **available** (its prerequisites are unlocked) or **un
 
 ## Requirements
 
-| Requirement             | How it is met                                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Skill node creation     | A form with name, description and cost, with validation. A new skill is placed on the grid, below its prerequisites or in the middle of the view. |
-| Connections             | Drag between handles, or choose prerequisites in the form. Connections are drawn as arrows, and can be selected, deleted and reconnected.         |
-| Navigation, interaction | In Play mode a click, Enter or Space unlocks a skill whose prerequisites are unlocked. Locked skills are gray and dashed, unlocked ones green.    |
-| Persistence             | Saved to localStorage after each change and loaded on start. Saved data is checked, and repaired or replaced if it is invalid.                    |
-| Unit tests              | Over 500 tests with Vitest and React Testing Library, covering about 94% of lines.                                                                |
-| Mobile and touch        | The layout fits any screen without scrolling. In Play mode a tap acts and a press and hold shows details. Touch targets are at least 44px.        |
-| Accessibility           | WCAG 2.2 AA: keyboard access to everything, managed focus, announcements, and contrast checked in tests. See [Accessibility](#accessibility).     |
+| Requirement             | How it is met                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Skill node creation     | A form with name, description and cost, with validation; all three show on the skill. A new skill is placed on the grid, below its prerequisites or in the middle of the view. |
+| Connections             | Drag between handles, or choose prerequisites in the form. Connections are drawn as arrows, and can be selected, deleted and reconnected.                                      |
+| Navigation, interaction | In Play mode a click, Enter or Space unlocks a skill whose prerequisites are unlocked. Locked skills are gray and dashed, unlocked ones green.                                 |
+| Persistence             | Saved to localStorage after each change and loaded on start. Saved data is checked, and repaired or replaced if it is invalid.                                                 |
+| Unit tests              | Over 500 tests with Vitest and React Testing Library, covering about 94% of lines.                                                                                             |
+| Mobile and touch        | The layout fits any screen without scrolling. In Play mode a tap acts, and a skill's details are on the skill, with nothing to hover. Touch targets are at least 44px.         |
+| Accessibility           | WCAG 2.2 AA: keyboard access to everything, managed focus, announcements, and contrast checked in tests. See [Accessibility](#accessibility).                                  |
 
 ### Completed bonuses
 
