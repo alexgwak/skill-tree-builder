@@ -1,13 +1,17 @@
+import { snapToGrid } from '../../domain/grid';
 import type { Position, SkillId, TreeState } from '../../domain/types';
 
 /** Roughly the size of a skill node, used to place new skills before they are measured. */
 export const NODE_SIZE = { width: 176, height: 52 };
 
-/** Space to keep between a new skill and its neighbors. */
-const GAP = { x: 32, y: 48 };
+/**
+ * Space to keep between a new skill and its neighbors. With the skill's size, each adds up
+ * to a whole number of grid steps, so every spot that is tried is on the grid.
+ */
+const GAP = { x: 44, y: 48 };
 
-/** How far below its prerequisites a new skill goes. */
-const ROW_SPACING = NODE_SIZE.height + 100;
+/** How far below its prerequisites a new skill goes: also a whole number of grid steps. */
+const ROW_SPACING = NODE_SIZE.height + 108;
 
 /** How many grid steps to search in each direction for a free spot. */
 const SEARCH_RADIUS = 8;
@@ -17,8 +21,8 @@ const SEARCH_RADIUS = 8;
  *
  * A skill with prerequisites goes one row below them, centred under them, so the tree
  * reads top to bottom. Any other skill goes in the middle of what the user is looking at
- * (`viewCenter`). Either way, it then moves to the nearest spot where it doesn't overlap
- * another skill.
+ * (`viewCenter`). Either way, it goes on the grid, at the nearest spot where it doesn't
+ * overlap another skill.
  */
 export function placeNewSkill(
   tree: TreeState,
@@ -36,7 +40,7 @@ export function placeNewSkill(
           x: viewCenter.x - NODE_SIZE.width / 2,
           y: viewCenter.y - NODE_SIZE.height / 2,
         };
-  return findFreeSpot(tree, { x: Math.round(anchor.x), y: Math.round(anchor.y) });
+  return findFreeSpot(tree, snapToGrid(anchor));
 }
 
 /** The free spot nearest to `start`, searching a grid of node-sized steps around it. */

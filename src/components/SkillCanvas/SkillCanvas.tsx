@@ -31,6 +31,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { getStatuses, validateConnection } from '../../domain/graph';
+import { GRID_SIZE } from '../../domain/grid';
 import { getPreview, type PreviewIntent } from '../../domain/preview';
 import type { SearchResult } from '../../domain/search';
 import type { SkillId } from '../../domain/types';
@@ -55,6 +56,8 @@ import styles from './SkillCanvas.module.css';
 import { useCanvasNavigation } from './useCanvasNavigation';
 import { type Insets, NO_INSETS, visibleArea } from './viewport';
 import './reactFlow.css';
+
+const SNAP_GRID: [number, number] = [GRID_SIZE, GRID_SIZE];
 
 // Defined once, outside the component: React Flow remounts every node if these change.
 const nodeTypes = { skill: SkillNode };
@@ -580,6 +583,10 @@ export function SkillCanvas({
             onNodeMouseEnter={(_, node) =>
               playing && onPreview('hover', { type: 'activate', id: node.id })
             }
+            // Skills snap to the grid as they are dragged, and the arrow keys move them a
+            // grid step at a time.
+            snapToGrid
+            snapGrid={SNAP_GRID}
             nodesDraggable={!playing}
             nodesConnectable={!playing}
             elementsSelectable={!playing}
@@ -599,7 +606,7 @@ export function SkillCanvas({
             onBlur={onBlur}
             aria-label="Skill tree"
           >
-            <Background />
+            <Background gap={GRID_SIZE} />
             {/*
           The app's own buttons in place of React Flow's: theirs have no tooltips, and
           their fit button centers on the whole canvas, under the panels.
