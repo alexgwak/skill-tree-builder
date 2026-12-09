@@ -29,10 +29,40 @@
     color: var(--color-text-muted);
   }
 
+  /*
+   * Panels in the canvas's corners, such as the zoom controls, keep to the part of it
+   * left visible: the editor sets the `--view-*` insets to what its floating panels cover.
+   */
+  .react-flow__panel {
+    margin: 0;
+  }
+
+  .react-flow__panel.top {
+    top: var(--view-top, var(--space-3));
+  }
+
+  /*
+   * Not the right edge, though: the details panel covers it only while a skill is
+   * selected, and whatever is in the bottom right corner shouldn't jump each time.
+   */
+  .react-flow__panel.right {
+    right: var(--space-3);
+  }
+
+  .react-flow__panel.bottom {
+    bottom: var(--view-bottom, var(--space-3));
+  }
+
+  .react-flow__panel.left {
+    left: var(--view-left, var(--space-3));
+  }
+
+  /* Floats like the editor's other panels. */
   .react-flow__controls {
-    border: var(--shape-border-width) solid var(--color-border);
-    border-radius: var(--shape-radius);
+    border: var(--shape-border-width) solid var(--color-divider);
+    border-radius: var(--shape-radius-large);
     overflow: hidden;
+    box-shadow: var(--shadow-floating);
   }
 
   .react-flow__controls-button {
@@ -49,8 +79,15 @@
     border-block-end: none;
   }
 
+  /* The app's own icons are outlines at their own size, not React Flow's filled ones. */
+  .react-flow__controls-button svg[data-icon] {
+    max-inline-size: none;
+    max-block-size: none;
+    fill: none;
+  }
+
   .react-flow__controls-button:hover {
-    background: var(--color-surface);
+    background: var(--color-field);
   }
 
   .react-flow__controls-button:focus-visible {

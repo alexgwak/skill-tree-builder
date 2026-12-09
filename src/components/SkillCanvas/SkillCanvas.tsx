@@ -1,8 +1,11 @@
 import {
   Background,
+  ControlButton,
   Controls,
   ReactFlow,
   useConnection,
+  useNodesInitialized,
+  useReactFlow,
   useStore,
   type Connection,
   type ConnectionState,
@@ -15,6 +18,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,27 +37,31 @@ import { useActiveEffects } from '../../feedback/useFeedback';
 import { useSkillTree } from '../../state/useSkillTree';
 import { useSkillTreeActions } from '../../state/useSkillTreeActions';
 import { useTheme } from '../../theme/useTheme';
+import { Icon } from '../Icon/Icon';
 import { SkillEdge } from '../SkillEdge/SkillEdge';
 import { SkillNode, type SkillFlowNode } from '../SkillNode/SkillNode';
+import { Tooltip } from '../Tooltip/Tooltip';
 import { describeSkill } from './describeSkill';
 import { toFlowEdges, toFlowNodes, type NodeSize } from './flowElements';
 import styles from './SkillCanvas.module.css';
 import { useCanvasNavigation } from './useCanvasNavigation';
+import { type Insets, NO_INSETS, visibleArea } from './viewport';
 import './reactFlow.css';
 
 // Defined once, outside the component: React Flow remounts every node if these change.
 const nodeTypes = { skill: SkillNode };
 const edgeTypes = { skill: SkillEdge };
 
-// The view fits the tree when it first appears, but never zooms in past 100%: a tree
-// with one skill would otherwise fill the screen.
-const FIT_VIEW_OPTIONS = { maxZoom: 1 };
-
 /** The id of the skill node an event happened in, if any. */
 function nodeIdOf(target: EventTarget): SkillId | undefined {
   return target instanceof Element
     ? target.closest<HTMLElement>('.react-flow__node')?.dataset.id
     : undefined;
+}
+
+/** The skills on show: all of them, unless the search hides some. */
+function visibleNodeIds(nodes: SkillFlowNode[]): SkillId[] {
+  return nodes.filter((node) => !node.hidden).map((node) => node.id);
 }
 
 /** Where a preview request comes from. The pointer wins over keyboard focus. */
@@ -104,6 +112,8 @@ export interface SkillCanvasProps {
   search: SearchResult | null;
   /** Hide the skills and edges the search fades out. */
   showMatchesOnly: boolean;
+  /** How much of each edge of the canvas is covered, such as by panels floating over it. */
+  viewInsets?: Insets;
 }
 
 /**
@@ -124,6 +134,7 @@ export function SkillCanvas({
   onDeleteRequest,
   search,
   showMatchesOnly,
+  viewInsets = NO_INSETS,
 }: SkillCanvasProps) {
   const tree = useSkillTree();
   const actions = useSkillTreeActions();
@@ -135,19 +146,27 @@ export function SkillCanvas({
   const instructionsId = `${descriptionId}-instructions`;
   const matchNoteId = `${descriptionId}-match`;
 
-  // When the canvas gets smaller, such as when the details sheet opens below it on a small
-  // screen, the selected skill could end up out of view: move the view to keep it in.
-  const { keepSkillInView } = useCanvasNavigation();
+  // When the visible part of the canvas gets smaller, such as when the details sheet opens
+  // over it on a small screen, the selected skill could end up hidden: move the view to
+  // keep it in.
+  const { keepSkillInView, fitSkills } = useCanvasNavigation(viewInsets);
+  const { zoomIn, zoomOut } = useReactFlow();
+  const canZoomIn = useStore((state) => state.transform[2] < state.maxZoom);
+  const canZoomOut = useStore((state) => state.transform[2] > state.minZoom);
   const canvasWidth = useStore((state) => state.width);
   const canvasHeight = useStore((state) => state.height);
-  const lastSize = useRef({ width: canvasWidth, height: canvasHeight });
+  const { width: visibleWidth, height: visibleHeight } = visibleArea(
+    { width: canvasWidth, height: canvasHeight },
+    viewInsets,
+  );
+  const lastSize = useRef({ width: visibleWidth, height: visibleHeight });
   useEffect(() => {
     const last = lastSize.current;
-    lastSize.current = { width: canvasWidth, height: canvasHeight };
-    if (selectedId && (canvasWidth < last.width || canvasHeight < last.height)) {
+    lastSize.current = { width: visibleWidth, height: visibleHeight };
+    if (selectedId && (visibleWidth < last.width || visibleHeight < last.height)) {
       keepSkillInView(selectedId);
     }
-  }, [canvasWidth, canvasHeight, selectedId, keepSkillInView]);
+  }, [visibleWidth, visibleHeight, selectedId, keepSkillInView]);
 
   // While a prerequisite is dragged onto a skill, its consequences show straight away.
   const connecting = useConnection(selectConnection);
@@ -186,6 +205,18 @@ export function SkillCanvas({
       showMatchesOnly,
     ],
   );
+  // The view fits the tree when it first appears, once React Flow knows the size of every
+  // skill. Before the first paint, so the tree doesn't jump. A tree that starts empty is
+  // fitted when its first skill appears.
+  const nodesInitialized = useNodesInitialized();
+  const fitted = useRef(false);
+  useLayoutEffect(() => {
+    if (nodesInitialized && !fitted.current) {
+      fitted.current = true;
+      fitSkills(visibleNodeIds(nodes), false);
+    }
+  }, [nodesInitialized, nodes, fitSkills]);
+
   const descriptions = useMemo(
     () =>
       Object.keys(tree.skills).map((id) => ({
@@ -337,8 +368,6 @@ export function SkillCanvas({
         deleteKeyCode={null}
         multiSelectionKeyCode={null}
         selectionKeyCode={null}
-        fitView
-        fitViewOptions={FIT_VIEW_OPTIONS}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         onBlur={onBlur}
@@ -346,7 +375,31 @@ export function SkillCanvas({
         aria-label="Skill tree"
       >
         <Background />
-        <Controls showInteractive={false} />
+        {/*
+          The app's own buttons in place of React Flow's: theirs have no tooltips, and
+          their fit button centers on the whole canvas, under the panels.
+        */}
+        <Controls showZoom={false} showFitView={false} showInteractive={false}>
+          <Tooltip label="Zoom in" side="right">
+            <ControlButton aria-label="Zoom in" disabled={!canZoomIn} onClick={() => void zoomIn()}>
+              <Icon name="plus" />
+            </ControlButton>
+          </Tooltip>
+          <Tooltip label="Zoom out" side="right">
+            <ControlButton
+              aria-label="Zoom out"
+              disabled={!canZoomOut}
+              onClick={() => void zoomOut()}
+            >
+              <Icon name="minus" />
+            </ControlButton>
+          </Tooltip>
+          <Tooltip label="Fit view" side="right">
+            <ControlButton aria-label="Fit view" onClick={() => fitSkills(visibleNodeIds(nodes))}>
+              <Icon name="fit" />
+            </ControlButton>
+          </Tooltip>
+        </Controls>
       </ReactFlow>
       {/* Read by screen readers through each skill's aria-describedby; never shown. */}
       <div hidden>
