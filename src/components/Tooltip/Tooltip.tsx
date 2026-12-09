@@ -99,14 +99,6 @@ export function Tooltip({ label, shortcut, side = 'bottom', children }: TooltipP
 }
 
 /**
- * Makes sure there is a `TooltipProvider` above `children`, adding one if there isn't. For
- * anything built on the same tooltip parts that might be used outside the app's provider.
- */
-export function EnsureTooltipProvider({ children }: { children: ReactNode }) {
-  return useContext(ProvidedContext) ? children : <TooltipProvider>{children}</TooltipProvider>;
-}
-
-/**
  * Shares the hover delay between the tooltips inside it: after one has shown, moving to a
  * nearby control shows the next one at once.
  */

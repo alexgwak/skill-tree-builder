@@ -1,9 +1,9 @@
 import { prerequisiteId } from './graph';
 import { TREE_VERSION, type Skill, type SkillId, type TreeState } from './types';
 
-/** The grid the demo tree is laid out on: three columns, and a row every 140 pixels. */
-const COLUMN = 220;
-const ROW = 140;
+/** The grid the demo tree is laid out on: three columns, and a row every 180 pixels. */
+const COLUMN = 260;
+const ROW = 180;
 
 /** One skill of the demo tree, placed by column and row, with the skills it needs. */
 interface DemoSkill {

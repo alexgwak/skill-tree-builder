@@ -27,7 +27,6 @@ function CanvasWithSelection(props: HarnessProps) {
     <SkillCanvas
       selectedId={selectedId}
       onSelectedIdChange={setSelectedId}
-      onPreviewDismiss={() => {}}
       showMatchesOnly={false}
       {...props}
     />
@@ -149,70 +148,16 @@ describe('SkillCanvas', () => {
     expect(node).not.toHaveClass('selected');
   });
 
-  describe('on touch, in Play mode', () => {
-    async function touchCanvas() {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      saveTree(buildTree({ skills: ['a'] }));
-      const { onActivate } = renderCanvas();
-      const node = await screen.findByRole('group', { name: 'a, Available' });
-      return { onActivate, node };
-    }
+  it('on touch, in Play mode, a tap acts on the skill and shows nothing over the canvas', async () => {
+    saveTree(buildTree({ skills: ['a'] }));
+    const { onActivate } = renderCanvas();
+    const node = await screen.findByRole('group', { name: 'a, Available' });
+    fireEvent.pointerDown(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    fireEvent.click(node);
 
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it('a tap acts on the skill, and shows its details', async () => {
-      const { onActivate, node } = await touchCanvas();
-      fireEvent.pointerDown(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
-      fireEvent.pointerUp(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
-      fireEvent.click(node);
-
-      expect(onActivate).toHaveBeenCalledExactlyOnceWith('a');
-      expect(await screen.findByRole('tooltip')).toHaveTextContent('a');
-    });
-
-    it('a press and hold shows the details without acting', async () => {
-      const { onActivate, node } = await touchCanvas();
-      fireEvent.pointerDown(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
-      expect(screen.queryByRole('tooltip')).toBeNull();
-
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(await screen.findByRole('tooltip')).toHaveTextContent('a');
-
-      // Lifting the finger sends a click, which isn't a tap.
-      fireEvent.pointerUp(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
-      fireEvent.click(node);
-      expect(onActivate).not.toHaveBeenCalled();
-      expect(screen.getByRole('tooltip')).toBeInTheDocument();
-    });
-
-    it('a finger that moves is panning, not holding', async () => {
-      const { node } = await touchCanvas();
-      fireEvent.pointerDown(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
-      fireEvent.pointerMove(node, { pointerType: 'touch', clientX: 40, clientY: 30 });
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(screen.queryByRole('tooltip')).toBeNull();
-    });
-
-    it('a press anywhere else puts the details away', async () => {
-      const { node } = await touchCanvas();
-      fireEvent.pointerDown(node, { pointerType: 'touch', clientX: 10, clientY: 10 });
-      fireEvent.click(node);
-      expect(await screen.findByRole('tooltip')).toBeInTheDocument();
-
-      fireEvent.pointerDown(document.querySelector('.react-flow__pane')!, { pointerType: 'touch' });
-      // The card is told to close. (It stays in the page here while it waits for a closing
-      // animation that this test environment never finishes.)
-      expect(screen.getByRole('tooltip').closest('[data-state]')).toHaveAttribute(
-        'data-state',
-        'closed',
-      );
-    });
+    expect(onActivate).toHaveBeenCalledExactlyOnceWith('a');
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('in Edit mode, a click selects the skill and does nothing else', async () => {

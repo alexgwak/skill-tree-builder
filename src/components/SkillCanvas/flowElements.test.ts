@@ -43,14 +43,13 @@ describe('toFlowNodes', () => {
       {
         id: 'c',
         type: 'skill',
-        // A locked skill also says what it needs.
-        data: { name: 'c', status: 'locked', requirement: 'Unlock b first.' },
+        data: { name: 'c', status: 'locked' },
         position: { x: 400, y: 0 },
       },
     ]);
   });
 
-  it('gives each node its description and cost, for the details card', () => {
+  it('gives each node its description and cost, which it shows', () => {
     const described = {
       ...tree,
       skills: { ...tree.skills, a: { ...tree.skills.a!, description: 'First skill', cost: 2 } },
